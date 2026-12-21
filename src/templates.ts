@@ -67,7 +67,6 @@ export function layout(o: Layout) {
 <meta name="author" content="${AUTHOR.name}">
 <meta name="robots" content="${o.noindex ? 'noindex' : 'index,follow,max-image-preview:large,max-snippet:-1'}">
 ${o.noindex ? '' : `<link rel="canonical" href="${url}">\n`}
-<link rel="preload" href="/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="${THEME}">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
