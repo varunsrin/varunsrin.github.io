@@ -4,6 +4,9 @@ import { AUTHOR, NAV, SITE, SITE_DESCRIPTION, SITE_NAME, THEME } from './site';
 
 const CSS = (await Bun.file(new URL('style.css', import.meta.url)).text()).replace(/\n/g, '');
 
+// Dates are published as midnight UTC, the same as the old site and the feeds.
+export const stamp = (iso: string) => `${iso}T00:00:00+00:00`;
+
 export const longDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
@@ -33,6 +36,8 @@ type Layout = {
   ogImage: string; // site-relative path
   markdown?: string; // site-relative path of this page's Markdown copy
   article?: { published: string; modified: string; tags: string[] };
+  noindex?: boolean; // the 404 page
+  extraHead?: string;
 };
 
 function header(path: string, home = false) {
@@ -50,7 +55,7 @@ export function layout(o: Layout) {
   const url = SITE + (o.path === '/' ? '/' : o.path);
   const og = SITE + o.ogImage;
   const article = o.article
-    ? `<meta property="article:published_time" content="${o.article.published}"><meta property="article:modified_time" content="${o.article.modified}"><meta property="article:author" content="${AUTHOR.url}">${o.article.tags.map((t) => `<meta property="article:tag" content="${escapeAttr(t)}">`).join('')}`
+    ? `<meta property="article:published_time" content="${stamp(o.article.published)}"><meta property="article:modified_time" content="${stamp(o.article.modified)}"><meta property="article:author" content="${AUTHOR.url}">${o.article.tags.map((t) => `<meta property="article:tag" content="${escapeAttr(t)}">`).join('')}`
     : '';
   return `<!doctype html>
 <html lang="en">
@@ -60,8 +65,8 @@ export function layout(o: Layout) {
 <title>${escapeHtml(o.title)}</title>
 <meta name="description" content="${escapeAttr(o.description)}">
 <meta name="author" content="${AUTHOR.name}">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
-<link rel="canonical" href="${url}">
+<meta name="robots" content="${o.noindex ? 'noindex' : 'index,follow,max-image-preview:large,max-snippet:-1'}">
+${o.noindex ? '' : `<link rel="canonical" href="${url}">\n`}
 <link rel="preload" href="/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="${THEME}">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -72,16 +77,20 @@ ${o.markdown ? `<link rel="alternate" type="text/markdown" title="Markdown" href
 <meta property="og:type" content="${o.article ? 'article' : 'website'}">
 <meta property="og:title" content="${escapeAttr(o.heading ?? o.title)}">
 <meta property="og:description" content="${escapeAttr(o.description)}">
-<meta property="og:url" content="${url}">
+${o.noindex ? '' : `<meta property="og:url" content="${url}">\n`}
 <meta property="og:image" content="${og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escapeAttr(o.heading ?? o.title)}">
 <meta property="og:locale" content="en_US">
 ${article}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@varunsrin">
 <meta name="twitter:creator" content="@varunsrin">
+<meta name="twitter:image:alt" content="${escapeAttr(o.heading ?? o.title)}">
+${AUTHOR.sameAs.map((u) => `<link rel="me" href="${u}">`).join('\n')}
+${o.extraHead ?? ''}
 <script type="application/ld+json">${ld({ '@context': 'https://schema.org', '@graph': [WEBSITE, PERSON, ...o.graph] })}</script>
-<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.md","/*.txt","/*.xml","/*.json"]}}]},"eagerness":"moderate"}]}</script>
 <style>${CSS}</style>
 </head>
 <body class="${o.bodyClass}"><div class="wrap">${header(o.path, o.bodyClass === 'home')}<main>${o.main}</main>${footer(o.markdown)}</div></body>
@@ -94,8 +103,11 @@ const breadcrumbs = (items: [string, string][]) => ({
   itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + path })),
 });
 
-export function essayPage(e: Essay) {
+export function essayPage(e: Essay, all: Essay[]) {
   const modified = e.updated ?? e.date;
+  const more = all.filter((x) => x.slug !== e.slug).map((x) => `<li><a href="${x.path}">${escapeHtml(x.title)}</a><span class="d">${year(x)}</span></li>`).join('');
+  // Citation tags help reference managers and research agents attribute the essay correctly.
+  const citation = `<meta name="citation_title" content="${escapeAttr(e.title)}"><meta name="citation_author" content="${AUTHOR.name}"><meta name="citation_publication_date" content="${e.date.replaceAll('-', '/')}"><meta name="citation_public_url" content="${e.url}">`;
   const updated = e.updated ? ` · Updated <time datetime="${e.updated}">${longDate(e.updated)}</time>` : '';
   return layout({
     title: `${e.title} · ${SITE_NAME}`,
@@ -106,7 +118,8 @@ export function essayPage(e: Essay) {
     ogImage: `/og${e.path}.png`,
     markdown: `${e.path}.md`,
     article: { published: e.date, modified, tags: e.tags },
-    main: `<article><h1 class="pt">${escapeHtml(e.title)}</h1><p class="pd"><a href="/" rel="author">${AUTHOR.name}</a> · <time datetime="${e.date}">${longDate(e.date)}</time>${updated}</p><div class="body">${e.html}</div></article>`,
+    extraHead: citation,
+    main: `<article><h1 class="pt">${escapeHtml(e.title)}</h1><p class="pd"><a href="/" rel="author">${AUTHOR.name}</a> · <time datetime="${e.date}">${longDate(e.date)}</time>${updated}</p><div class="body">${e.html}</div></article><nav class="more" aria-label="More writing"><h2 class="sec">More writing</h2><ul class="posts">${more}</ul></nav>`,
     graph: [
       {
         '@type': 'BlogPosting',
@@ -115,8 +128,8 @@ export function essayPage(e: Essay) {
         description: e.description,
         url: e.url,
         mainEntityOfPage: e.url,
-        datePublished: e.date,
-        dateModified: modified,
+        datePublished: stamp(e.date),
+        dateModified: stamp(modified),
         author: { '@id': PERSON['@id'] },
         publisher: { '@id': PERSON['@id'] },
         isPartOf: { '@id': WEBSITE['@id'] },
@@ -152,7 +165,11 @@ export function homePage(bio: Page, essays: Essay[]) {
         description: SITE_DESCRIPTION,
         mainEntity: { '@id': PERSON['@id'] },
         isPartOf: { '@id': WEBSITE['@id'] },
-        hasPart: essays.map((e) => ({ '@id': `${e.url}#article` })),
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Writing',
+        itemListElement: essays.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: e.url, name: e.title })),
       },
     ],
   });
@@ -219,5 +236,6 @@ export function notFoundPage(essays: Essay[]) {
     ogImage: '/og/index.png',
     main: `<h1 class="pt">Page not found</h1><p class="pd">Sorry, we've misplaced that URL or it's pointing to something that doesn't exist.</p><h2 class="sec">Writing</h2><ul class="posts">${list}</ul>`,
     graph: [],
-  }).replace('index,follow', 'noindex');
+    noindex: true,
+  });
 }

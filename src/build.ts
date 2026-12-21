@@ -23,6 +23,20 @@ const DESCRIPTIONS = {
 };
 
 // ---------- Markdown copies, for agents ----------
+// Footnotes are renumbered in order of first use, matching the numbers readers see on the HTML page.
+// A prefix keeps labels unique when several essays share one file (llms-full.txt).
+export function renumberFootnotes(markdown: string, prefix = '') {
+  const isDef = (line: string) => /^\[\^[^\]]+\]:/.test(line);
+  const lines = markdown.split('\n');
+  const order = new Map<string, number>();
+  for (const line of lines.filter((l) => !isDef(l)))
+    for (const [, label] of line.matchAll(/\[\^([^\]]+)\]/g)) if (!order.has(label)) order.set(label, order.size + 1);
+  const relabel = (text: string) => text.replace(/\[\^([^\]]+)\]/g, (m, l) => (order.has(l) ? `[^${prefix}${order.get(l)}]` : m));
+  const defs = lines.filter(isDef).sort((a, b) => (order.get(a.match(/^\[\^([^\]]+)/)![1]) ?? 99) - (order.get(b.match(/^\[\^([^\]]+)/)![1]) ?? 99));
+  const body = lines.filter((l) => !isDef(l)).join('\n').trimEnd();
+  return relabel(body) + (defs.length ? `\n\n${defs.map(relabel).join('\n\n')}\n` : '\n');
+}
+
 // Each page also exists as plain Markdown at the same URL plus .md, with a short header that says what it is and where it lives.
 function essayMarkdown(e: Essay) {
   const updated = e.updated ? `\nupdated: ${e.updated}` : '';
@@ -39,8 +53,18 @@ tags: [${e.tags.join(', ')}]
 
 By ${AUTHOR.name} · ${longDate(e.date)} · ${e.url}
 
-${absolutize(e.markdown)}`;
+${absolutize(renumberFootnotes(e.markdown))}`;
 }
+
+// In llms-full.txt the metadata is plain lines (no front matter fences) and footnote labels are unique per essay.
+const essayMarkdownInline = (e: Essay) => `# ${e.title}
+
+Author: ${AUTHOR.name}
+Published: ${e.date}${e.updated ? `\nUpdated: ${e.updated}` : ''}
+URL: ${e.url}
+Summary: ${e.description}
+
+${absolutize(renumberFootnotes(e.markdown, `${e.slug}-`))}`;
 
 const pageMarkdown = (p: Page, path: string, intro = '') =>
   `# ${p.title}\n\n${intro}${absolutize(p.markdown)}\n---\n\nFrom ${SITE}${path} by ${AUTHOR.name}. All essays: ${SITE}/llms.txt\n`;
@@ -49,7 +73,7 @@ const essayIndex = (list: Essay[]) => list.map((e) => `- [${e.title}](${e.url}) 
 
 // ---------- Pages ----------
 for (const e of essays) {
-  await write(`${e.path}.html`, essayPage(e));
+  await write(`${e.path}.html`, essayPage(e, essays));
   await write(`${e.path}.md`, essayMarkdown(e));
   await write(`/og${e.path}.png`, ogImage(e.title, longDate(e.date)));
 }
@@ -99,7 +123,7 @@ ${essays.map((e) => `- [${e.title}](${e.url}.md): ${e.description} (${e.date})`)
 await write(
   '/llms-full.txt',
   `# ${SITE_NAME}: all essays\n\n> ${SITE_DESCRIPTION} This file has the full text of every essay, newest first. Index: ${SITE}/llms.txt\n\n` +
-    essays.map((e) => essayMarkdown(e)).join('\n\n---\n\n'),
+    essays.map(essayMarkdownInline).join('\n\n* * *\n\n'),
 );
 
 // ---------- Feeds ----------
@@ -206,6 +230,7 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 
 ${AI_CRAWLERS.map((b) => `User-agent: ${b}`).join('\n')}
 Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 
 Sitemap: ${SITE}/sitemap.xml
 `,

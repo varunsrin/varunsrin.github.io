@@ -37,6 +37,14 @@ export default {
     }
 
     const path = url.pathname;
+    // Copies of the site on other hosts (the workers.dev preview) stay out of search indexes.
+    const offHost = url.hostname !== CANONICAL_HOST && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1';
+    const keepOffIndex = (res: Response) => {
+      if (!offHost) return res;
+      const out = new Response(res.body, res);
+      out.headers.set('X-Robots-Tag', 'noindex');
+      return out;
+    };
     if (path === '/404') {
       const page = await env.ASSETS.fetch(new URL('/404.html', url));
       return new Response(page.body, { status: 404, headers: page.headers });
@@ -45,16 +53,18 @@ export default {
 
     if (isPage(path) && wantsMarkdown(request.headers.get('Accept'))) {
       const md = await env.ASSETS.fetch(new URL(markdownPath(path), url));
-      if (md.ok) return markdownResponse(md, origin + path);
+      if (md.ok) return keepOffIndex(markdownResponse(md, origin + path));
     }
 
     if (path.endsWith('.md')) {
       const md = await env.ASSETS.fetch(request);
       const page = path === '/index.md' ? '/' : path.slice(0, -3);
-      return md.ok ? markdownResponse(md, origin + page) : md;
+      if (md.ok) return keepOffIndex(markdownResponse(md, origin + page));
+      const notFound = await env.ASSETS.fetch(new URL('/404.html', url));
+      return new Response(notFound.body, { status: 404, headers: notFound.headers });
     }
 
-    const res = await env.ASSETS.fetch(request);
+    const res = keepOffIndex(await env.ASSETS.fetch(request));
     if (!isPage(path) || !(res.headers.get('Content-Type') ?? '').includes('text/html')) return res;
     const out = new Response(res.body, res);
     if (res.ok) out.headers.append('Link', `<${origin}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`);

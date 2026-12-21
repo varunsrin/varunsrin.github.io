@@ -19,6 +19,6 @@
     { "pattern": "varunsrinivasan.com", "custom_domain": true }
   ],
   "workers_dev": true,
-  "preview_urls": true,
+  "preview_urls": false,
   "observability": { "enabled": true }
 }

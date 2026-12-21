@@ -1,10 +1,12 @@
 @font-face{font-family:Serif4;font-style:normal;font-weight:400 700;font-display:swap;src:url(/fonts/source-serif-4.woff2) format("woff2")}
 @font-face{font-family:Serif4;font-style:italic;font-weight:400 700;font-display:swap;src:url(/fonts/source-serif-4-italic.woff2) format("woff2")}
+@font-face{font-family:Serif4G;src:local("Georgia");size-adjust:99.7%;ascent-override:103.9%;descent-override:33.6%;line-gap-override:0%}
+@font-face{font-family:Serif4T;src:local("Times New Roman"),local("Liberation Serif"),local("Times");size-adjust:111.2%;ascent-override:93.2%;descent-override:30.1%;line-gap-override:0%}
 @view-transition{navigation:auto}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;background:#fffaf0}
 html:has(body.home){background:#f4a01c}
-body{margin:0;overflow-x:clip;background:#fffaf0;color:#14110c;font:20px/1.6 Serif4,Georgia,serif}
+body{margin:0;overflow-x:clip;background:#fffaf0;color:#14110c;font:20px/1.6 Serif4,Serif4G,Serif4T,Georgia,serif}
 body.home{background:#f4a01c}
 body:not(.home){border-top:10px solid #f4a01c}
 a{color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
@@ -48,11 +50,13 @@ h1.pt{font-size:clamp(34px,5vw,48px);line-height:1.08;letter-spacing:-.02em;font
 .body hr{border:0;border-top:1px solid #eadfc8;margin:2em 0}
 .body li+li{margin-top:.4em}
 .footnotes{font-size:.85em;margin-top:2.5em;border-top:1px solid #eadfc8;padding-top:.5em}
-.footnotes ol{padding-left:1.2em}
+hr+.footnotes{border-top:0;margin-top:0}.footnotes ol{padding-left:1.2em}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 sup{line-height:0}
 sup a{text-decoration:none;padding:0 .1em}
 code{font-size:.85em;background:#f3ead8;padding:.1em .25em}
+.more{margin-top:64px}
+.more .posts a{font-weight:600}
 .foot{margin-top:56px;padding-top:14px;border-top:1px solid #eadfc8;font-size:15px;color:#5c5240;display:flex;flex-wrap:wrap;gap:4px 18px}
 .foot a{text-decoration:none}
 .foot a:hover{text-decoration:underline}
