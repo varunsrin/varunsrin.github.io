@@ -1,0 +1,21 @@
+{
+  "name": "varunsrinivasan.com",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun src/build.ts",
+    "test": "bun run build && bun test",
+    "preview": "bun run build && wrangler dev",
+    "deploy": "bun run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "marked": "^18.4.2",
+    "marked-footnote": "^1.4.0",
+    "marked-smartypants": "^1.1.12"
+  },
+  "devDependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "wrangler": "^4.176.0"
+  }
+}

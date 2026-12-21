@@ -1,0 +1,24 @@
+// Cloudflare Workers config: static files from dist/ with a small Worker in front (worker/index.ts).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "varunsrinivasan-com",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    // /page.html and /page/ both resolve to /page.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    // The Worker handles redirects and Markdown for pages; images, fonts and share images skip it.
+    "run_worker_first": ["/*", "!/assets/*", "!/fonts/*", "!/og/*"]
+  },
+  // Both hostnames must be on this Cloudflare account before the first deploy. The bare domain redirects to www.
+  "routes": [
+    { "pattern": "www.varunsrinivasan.com", "custom_domain": true },
+    { "pattern": "varunsrinivasan.com", "custom_domain": true }
+  ],
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true }
+}

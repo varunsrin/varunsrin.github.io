@@ -1,0 +1,68 @@
+@font-face{font-family:Serif4;font-style:normal;font-weight:400 700;font-display:swap;src:url(/fonts/source-serif-4.woff2) format("woff2")}
+@font-face{font-family:Serif4;font-style:italic;font-weight:400 700;font-display:swap;src:url(/fonts/source-serif-4-italic.woff2) format("woff2")}
+@view-transition{navigation:auto}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:#fffaf0}
+html:has(body.home){background:#f4a01c}
+body{margin:0;overflow-x:clip;background:#fffaf0;color:#14110c;font:20px/1.6 Serif4,Georgia,serif}
+body.home{background:#f4a01c}
+body:not(.home){border-top:10px solid #f4a01c}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+img{max-width:100%;height:auto}
+.wrap{max-width:680px;margin:0 auto;padding:44px 24px 72px}
+.home .wrap{max-width:1200px;padding:36px 48px 96px}
+.name{font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0}
+.name a{text-decoration:none}
+.home .name{font-size:clamp(56px,9.2vw,132px);line-height:.9;letter-spacing:-.045em;margin:0 0 18px}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:17px;margin:8px 0 44px}
+nav a{text-decoration:none}
+nav a:hover,nav a[aria-current]{text-decoration:underline}
+.home nav{font-size:19px;margin-bottom:9vh}
+.home main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:72px}
+.home .bio{grid-column:1;grid-row:1/3;font-size:clamp(22px,1.9vw,27px);line-height:1.42}
+.home .bio p{margin:0 0 .7em}
+.home h2.sec{grid-column:2;grid-row:1;margin:6px 0 12px}
+.home .posts{grid-column:2;grid-row:2;align-self:start;border-bottom:1.5px solid #14110c}
+.home .posts li{border-top:1.5px solid #14110c}
+h1.sec,h2.sec{font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px}
+.posts{list-style:none;margin:0;padding:0}
+.posts li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-top:1px solid #eadfc8;line-height:1.3}
+.posts a{text-decoration:none;font-weight:600}
+.posts a:hover{text-decoration:underline}
+.posts p{margin:4px 0 0;font-size:16px;color:#5c5240;font-weight:400}
+.d{font-variant-numeric:tabular-nums;font-size:16px;flex:none;color:#5c5240}
+.home .d{color:#14110c}
+.lists>p:first-child{font-size:24px;line-height:1.4;font-style:italic;margin:0 0 8px}
+.lists h2{font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin:40px 0 10px}
+.lists ul{list-style:none;margin:0;padding:0}
+.lists li{padding:5px 0;border-top:1px solid #eadfc8;line-height:1.35}
+.lists a{text-decoration:none}
+.lists a:hover{text-decoration:underline;text-decoration-color:#f4a01c;text-decoration-thickness:3px}
+h1.pt{font-size:clamp(34px,5vw,48px);line-height:1.08;letter-spacing:-.02em;font-weight:700;margin:0}
+.pd{color:#5c5240;font-size:16px;margin:10px 0 36px}
+.pd a{text-decoration:none}
+.body a{text-decoration-color:#f4a01c;text-decoration-thickness:2px}
+.body h2,.body h3{font-size:24px;font-weight:700;margin:1.8em 0 .5em;line-height:1.25}
+.body blockquote{margin:0;padding-left:18px;border-left:4px solid #f4a01c}
+.body p:has(>img:only-child){text-align:center}
+.body hr{border:0;border-top:1px solid #eadfc8;margin:2em 0}
+.body li+li{margin-top:.4em}
+.footnotes{font-size:.85em;margin-top:2.5em;border-top:1px solid #eadfc8;padding-top:.5em}
+.footnotes ol{padding-left:1.2em}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+sup{line-height:0}
+sup a{text-decoration:none;padding:0 .1em}
+code{font-size:.85em;background:#f3ead8;padding:.1em .25em}
+.foot{margin-top:56px;padding-top:14px;border-top:1px solid #eadfc8;font-size:15px;color:#5c5240;display:flex;flex-wrap:wrap;gap:4px 18px}
+.foot a{text-decoration:none}
+.foot a:hover{text-decoration:underline}
+.home .foot{border-color:#14110c;color:#14110c;max-width:none}
+@media(max-width:760px){
+.home main{display:block}
+.home .wrap{padding:26px 20px 72px}
+.home .name{font-size:17vw}
+.home nav{margin-bottom:44px;font-size:17px;gap:4px 18px}
+.home .bio{font-size:21px}
+.home h2.sec{margin-top:44px}
+.wrap{padding:32px 20px 64px}
+body{font-size:19px}}
