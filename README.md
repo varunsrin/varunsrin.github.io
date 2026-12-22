@@ -66,4 +66,4 @@ tests/            build checks, routing tests, and the list of every URL the old
 
 ## Deploying
 
-Cloudflare Workers Builds, connected to this repository: build command `bun run build`, deploy command `npx wrangler deploy`. `wrangler.jsonc` attaches the Worker to `www.varunsrinivasan.com` and `varunsrinivasan.com`; the bare domain redirects to www.
+Cloudflare Workers Builds, connected to this repository: build command `bun run build`, deploy command `npx wrangler deploy`. The `routes` block in `wrangler.jsonc` attaches the Worker to `www.varunsrinivasan.com` and `varunsrinivasan.com`; the bare domain redirects to www. It stays commented out until the cutover, so the first deploy only goes to the workers.dev address.
