@@ -2,8 +2,8 @@
 title: Varun Srinivasan
 ---
 
-I like working on hard engineering problems. I particularly enjoy distributed systems, cryptography, blockchains and signal processing.
+I currently live in California and work on Tempo. I’ve spent the past decade working on distributed systems and cryptography problems at Farcaster and Coinbase.
 
-I like thinking about markets and startups. I'm an investor in a few like Bridge, Privy, Fal, Brain Co, Loyal, Placer and Blueprint.
+I’m an active angel and have invested in startups like Fal, Bridge, Privy, Brain Co, Loyal, Pierre, Ashby and Poetic.
 
 [@varunsrin on X](https://www.x.com/varunsrin)
