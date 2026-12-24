@@ -1,7 +1,8 @@
 // Everything that identifies the site and its author lives here.
 export const SITE = 'https://www.varunsrinivasan.com';
 export const SITE_NAME = 'Varun Srinivasan';
-export const THEME = '#f4a01c';
+export const THEME = '#f6f5f2'; // page background, also used by browser toolbars and share images
+export const INK = '#2e2d2a';
 
 export const AUTHOR = {
   name: 'Varun Srinivasan',
@@ -22,7 +23,6 @@ export const LEGACY_FEED_ID_BEFORE = '2026-12-22';
 
 export const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/writings', label: 'Writing' },
   { href: '/readings', label: 'Readings' },
   { href: '/bookshelf', label: 'Bookshelf' },
 ];
