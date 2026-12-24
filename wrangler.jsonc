@@ -13,12 +13,11 @@
     // The Worker handles redirects and Markdown for pages; images, fonts and share images skip it.
     "run_worker_first": ["/*", "!/assets/*", "!/fonts/*", "!/og/*"]
   },
-  // Test on workers.dev first. The live hostnames get attached in a follow-up change, once the domain is active on
-  // Cloudflare and its certificate is issued. Deploying with these lines switches the live site from Netlify:
-  // "routes": [
-  //   { "pattern": "www.varunsrinivasan.com", "custom_domain": true },
-  //   { "pattern": "varunsrinivasan.com", "custom_domain": true }
-  // ],
+  // The live hostnames. The Worker redirects the bare domain to www.
+  "routes": [
+    { "pattern": "www.varunsrinivasan.com", "custom_domain": true },
+    { "pattern": "varunsrinivasan.com", "custom_domain": true }
+  ],
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true }
