@@ -40,15 +40,14 @@ type Layout = {
   extraHead?: string;
 };
 
-function header(path: string, home = false) {
+function header(path: string) {
   const links = NAV.map((n) => `<a href="${n.href}"${n.href === path ? ' aria-current="page"' : ''}>${n.label}</a>`).join('');
-  const name = home ? `<h1 class="name">${SITE_NAME}</h1>` : `<p class="name"><a href="/">${SITE_NAME}</a></p>`;
-  return `<header>${name}<nav aria-label="Site">${links}</nav></header>`;
+  return `<header><nav class="site" aria-label="Site">${links}</nav></header>`;
 }
 
 function footer(markdown?: string) {
   const md = markdown ? `<a href="${markdown}" type="text/markdown">Markdown</a>` : '';
-  return `<footer class="foot"><span>© ${AUTHOR.name}</span><a href="/writings">All writing</a><a href="/atom.xml" type="application/atom+xml">Feed</a>${md}<a href="/llms.txt">llms.txt</a></footer>`;
+  return `<footer class="foot"><span>© ${AUTHOR.name}</span><a href="/atom.xml" type="application/atom+xml">Feed</a>${md}<a href="/llms.txt">llms.txt</a></footer>`;
 }
 
 export function layout(o: Layout) {
@@ -92,7 +91,7 @@ ${o.extraHead ?? ''}
 <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.md","/*.txt","/*.xml","/*.json"]}}]},"eagerness":"moderate"}]}</script>
 <style>${CSS}</style>
 </head>
-<body class="${o.bodyClass}"><div class="wrap">${header(o.path, o.bodyClass === 'home')}<main>${o.main}</main>${footer(o.markdown)}</div></body>
+<body class="${o.bodyClass}">${header(o.path)}<main>${o.main}</main>${footer(o.markdown)}</body>
 </html>
 `;
 }
@@ -104,7 +103,6 @@ const breadcrumbs = (items: [string, string][]) => ({
 
 export function essayPage(e: Essay, all: Essay[]) {
   const modified = e.updated ?? e.date;
-  const more = all.filter((x) => x.slug !== e.slug).map((x) => `<li><a href="${x.path}">${escapeHtml(x.title)}</a><span class="d">${year(x)}</span></li>`).join('');
   // Citation tags help reference managers and research agents attribute the essay correctly.
   const citation = `<meta name="citation_title" content="${escapeAttr(e.title)}"><meta name="citation_author" content="${AUTHOR.name}"><meta name="citation_publication_date" content="${e.date.replaceAll('-', '/')}"><meta name="citation_public_url" content="${e.url}">`;
   const updated = e.updated ? ` · Updated <time datetime="${e.updated}">${longDate(e.updated)}</time>` : '';
@@ -118,7 +116,7 @@ export function essayPage(e: Essay, all: Essay[]) {
     markdown: `${e.path}.md`,
     article: { published: e.date, modified, tags: e.tags },
     extraHead: citation,
-    main: `<article><h1 class="pt">${escapeHtml(e.title)}</h1><p class="pd"><a href="/" rel="author">${AUTHOR.name}</a> · <time datetime="${e.date}">${longDate(e.date)}</time>${updated}</p><div class="body">${e.html}</div></article><nav class="more" aria-label="More writing"><h2 class="sec">More writing</h2><ul class="posts">${more}</ul></nav>`,
+    main: `<article><h1 class="pt">${escapeHtml(e.title)}</h1><p class="pd"><a href="/" rel="author">${AUTHOR.name}</a> · <time datetime="${e.date}">${longDate(e.date)}</time>${updated}</p><div class="body">${e.html}</div></article><nav class="more" aria-label="More writing"><h2>More writing</h2>${essayList(all.filter((x) => x.slug !== e.slug))}</nav>`,
     graph: [
       {
         '@type': 'BlogPosting',
@@ -138,15 +136,19 @@ export function essayPage(e: Essay, all: Essay[]) {
         inLanguage: 'en',
         encoding: { '@type': 'MediaObject', encodingFormat: 'text/markdown', contentUrl: `${e.url}.md` },
       },
-      breadcrumbs([['Home', '/'], ['Writing', '/writings'], [e.title, e.path]]),
+      breadcrumbs([['Home', '/'], [e.title, e.path]]),
     ],
   });
 }
 
-const year = (e: Essay) => e.date.slice(0, 4);
+const monthYear = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' });
+
+// Titles on the left, dates on the right, a dotted line between them.
+const essayList = (essays: Essay[]) =>
+  `<ul class="posts">${essays.map((e) => `<li><a href="${e.path}">${escapeHtml(e.title)}</a><time datetime="${e.date}">${monthYear(e.date)}</time></li>`).join('')}</ul>`;
 
 export function homePage(bio: Page, essays: Essay[]) {
-  const list = essays.map((e) => `<li><a href="${e.path}">${escapeHtml(e.title)}</a><span class="d">${year(e)}</span></li>`).join('');
   return layout({
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
@@ -154,7 +156,7 @@ export function homePage(bio: Page, essays: Essay[]) {
     bodyClass: 'home',
     ogImage: '/og/index.png',
     markdown: '/index.md',
-    main: `<div class="bio">${bio.html}</div><h2 class="sec">Writing</h2><ul class="posts">${list}</ul>`,
+    main: `<h1 class="name">${SITE_NAME}</h1><div class="bio">${bio.html}</div><h2 class="sr-only">Writing</h2>${essayList(essays)}`,
     graph: [
       {
         '@type': 'ProfilePage',
@@ -174,41 +176,24 @@ export function homePage(bio: Page, essays: Essay[]) {
   });
 }
 
-export function writingsPage(essays: Essay[]) {
-  const list = essays
-    .map((e) => `<li><div><a href="${e.path}">${escapeHtml(e.title)}</a><p>${escapeHtml(e.description)}</p></div><time class="d" datetime="${e.date}">${year(e)}</time></li>`)
-    .join('');
-  const description = `Essays by ${AUTHOR.name} on distributed systems, decentralized social networks, crypto, security and startups.`;
-  return layout({
-    title: `Writing · ${SITE_NAME}`,
-    heading: 'Writing',
-    description,
-    path: '/writings',
-    bodyClass: 'writings',
-    ogImage: '/og/writings.png',
-    markdown: '/writings.md',
-    main: `<h1 class="sec">Writing</h1><ul class="posts">${list}</ul>`,
-    graph: [
-      {
-        '@type': 'CollectionPage',
-        '@id': `${SITE}/writings#page`,
-        url: `${SITE}/writings`,
-        name: 'Writing',
-        description,
-        isPartOf: { '@id': WEBSITE['@id'] },
-        author: { '@id': PERSON['@id'] },
-        mainEntity: {
-          '@type': 'ItemList',
-          itemListElement: essays.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: e.url, name: e.title })),
-        },
-      },
-      breadcrumbs([['Home', '/'], ['Writing', '/writings']]),
-    ],
-  });
+// The Markdown is an intro followed by "## Group" lists. Each group becomes a section so it can be placed as a block.
+function groups(html: string) {
+  const [intro, ...sections] = html.split(/(?=<h2[ >])/);
+  return { intro, sections: sections.map((s) => `<section>${s.trim()}</section>`) };
+}
+
+const readingsBody = (sections: string[]) => `<div class="grid">${sections.join('')}</div>`;
+
+// Non-fiction on the left, fiction on the right: any group whose heading ends in "Fiction" goes right.
+function bookshelfBody(sections: string[]) {
+  const isFiction = (s: string) => /Fiction<\/h2>/.test(s);
+  return `<div class="shelf"><div>${sections.filter((s) => !isFiction(s)).join('')}</div><div>${sections.filter(isFiction).join('')}</div></div>`;
 }
 
 export function listPage(p: Page, description: string) {
   const path = `/${p.name}`;
+  const { intro, sections } = groups(p.html);
+  const body = p.name === 'bookshelf' ? bookshelfBody(sections) : readingsBody(sections);
   return layout({
     title: `${p.title} · ${SITE_NAME}`,
     heading: p.title,
@@ -217,7 +202,7 @@ export function listPage(p: Page, description: string) {
     bodyClass: p.name,
     ogImage: `/og/${p.name}.png`,
     markdown: `${path}.md`,
-    main: `<h1 class="sec">${escapeHtml(p.title)}</h1><div class="lists">${p.html}</div>`,
+    main: `<h1 class="sr-only">${escapeHtml(p.title)}</h1><div class="intro">${intro}</div>${body}`,
     graph: [
       { '@type': 'CollectionPage', '@id': `${SITE}${path}#page`, url: SITE + path, name: p.title, description, isPartOf: { '@id': WEBSITE['@id'] }, author: { '@id': PERSON['@id'] } },
       breadcrumbs([['Home', '/'], [p.title, path]]),
@@ -226,14 +211,13 @@ export function listPage(p: Page, description: string) {
 }
 
 export function notFoundPage(essays: Essay[]) {
-  const list = essays.map((e) => `<li><a href="${e.path}">${escapeHtml(e.title)}</a><span class="d">${year(e)}</span></li>`).join('');
   return layout({
     title: `Page not found · ${SITE_NAME}`,
     description: 'This page does not exist.',
     path: '/404',
     bodyClass: 'notfound',
     ogImage: '/og/index.png',
-    main: `<h1 class="pt">Page not found</h1><p class="pd">Sorry, we've misplaced that URL or it's pointing to something that doesn't exist.</p><h2 class="sec">Writing</h2><ul class="posts">${list}</ul>`,
+    main: `<h1 class="pt">Page not found</h1><p class="pd">Sorry, we've misplaced that URL or it's pointing to something that doesn't exist.</p><div class="more"><h2>Writing</h2>${essayList(essays)}</div>`,
     graph: [],
     noindex: true,
   });

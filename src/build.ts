@@ -3,7 +3,7 @@ import { cp, mkdir, rm } from 'node:fs/promises';
 import { absolutize, escapeHtml, loadEssays, loadPage, type Essay, type Page } from './content';
 import { ogImage, touchIcon } from './og';
 import { AUTHOR, LEGACY_FEED_ID_BEFORE, SITE, SITE_DESCRIPTION, SITE_NAME } from './site';
-import { essayPage, homePage, listPage, longDate, notFoundPage, writingsPage } from './templates';
+import { essayPage, homePage, listPage, longDate, notFoundPage } from './templates';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const OUT = `${ROOT}dist`;
@@ -79,8 +79,6 @@ for (const e of essays) {
 }
 await write('/index.html', homePage(home, essays));
 await write('/index.md', `# ${SITE_NAME}\n\n${absolutize(home.markdown)}\n## Writing\n\n${essayIndex(essays)}\n`);
-await write('/writings.html', writingsPage(essays));
-await write('/writings.md', `# Writing\n\nEssays by ${AUTHOR.name}, newest first.\n\n${essayIndex(essays)}\n`);
 for (const p of [readings, bookshelf]) {
   await write(`/${p.name}.html`, listPage(p, DESCRIPTIONS[p.name as keyof typeof DESCRIPTIONS]));
   await write(`/${p.name}.md`, pageMarkdown(p, `/${p.name}`));
@@ -88,7 +86,6 @@ for (const p of [readings, bookshelf]) {
 }
 await write('/404.html', notFoundPage(essays));
 await write('/og/index.png', ogImage(SITE_NAME, 'Building Farcaster. Essays on systems, crypto and startups.'));
-await write('/og/writings.png', ogImage('Writing', `Essays by ${AUTHOR.name}`));
 await write('/apple-touch-icon.png', touchIcon());
 
 // ---------- llms.txt (https://llmstxt.org) ----------
@@ -108,8 +105,7 @@ ${essays.map((e) => `- [${e.title}](${e.url}.md): ${e.description} (${e.date})`)
 
 ## Pages
 
-- [Home](${SITE}/index.md): About ${AUTHOR.name}
-- [Writing](${SITE}/writings.md): All essays, newest first
+- [Home](${SITE}/index.md): About ${AUTHOR.name}, and all essays, newest first
 - [Readings](${SITE}/readings.md): ${DESCRIPTIONS.readings}
 - [Bookshelf](${SITE}/bookshelf.md): ${DESCRIPTIONS.bookshelf}
 
@@ -196,7 +192,6 @@ await write(
 // ---------- Sitemap and robots.txt ----------
 const urls: [string, string?][] = [
   ['/', newest],
-  ['/writings', newest],
   ...essays.map((e): [string, string] => [e.path, e.updated ?? e.date]),
   ['/readings'],
   ['/bookshelf'],

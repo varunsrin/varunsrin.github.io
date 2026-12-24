@@ -25,6 +25,10 @@ Body in Markdown. Footnotes[^1] work.
 - To show an image smaller than its file, add `image_widths: { diagram.png: 400 }` to the frontmatter.
 - When you revise an essay, add `updated: YYYY-MM-DD`.
 
+## Editing readings and the bookshelf
+
+Edit `content/pages/readings.md` and `content/pages/bookshelf.md`. Each `## Heading` starts a group. On the bookshelf, groups whose heading ends in "Fiction" go in the right column and the rest go in the left.
+
 Push to `master` and Cloudflare builds and deploys it.
 
 ## Commands

@@ -2,11 +2,13 @@
 
 export const CANONICAL_HOST = 'www.varunsrinivasan.com';
 
-// Pages from the old Jekyll site that no longer exist on their own.
+// Pages that no longer exist on their own. All writing is listed on the home page.
 const LEGACY: Record<string, string> = {
-  '/search': '/writings',
-  '/tags': '/writings',
-  '/writing': '/writings',
+  '/writings': '/',
+  '/writings.md': '/index.md',
+  '/writing': '/',
+  '/search': '/',
+  '/tags': '/',
   '/about': '/',
   '/rss.xml': '/atom.xml',
   '/feed.xml': '/atom.xml',
@@ -24,7 +26,7 @@ export function canonicalPath(path: string): string | null {
   if (p.endsWith('/index')) p = p.slice(0, -'/index'.length) || '/';
   if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
   if (LEGACY[p]) p = LEGACY[p];
-  else if (p.startsWith('/tag/')) p = '/writings';
+  else if (p.startsWith('/tag/')) p = '/';
   return p === path ? null : p;
 }
 
