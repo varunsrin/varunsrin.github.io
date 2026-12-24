@@ -10,7 +10,7 @@ A selection of my favorite fiction and non-fiction books.
 - [The Misbehavior of Markets](https://www.amazon.com/dp/0465043577)
 - [Macro Markets](https://www.amazon.com/dp/0198294182)
 - [The Price of Time](https://www.amazon.com/dp/0241569168)
-- [The Essays of Warren Buffet](https://www.amazon.com/dp/1531017509)
+- [The Essays of Warren Buffett](https://www.amazon.com/dp/1531017509)
 
 ## Understanding the World
 - [The Beginning of Infinity](https://www.amazon.com/dp/0143121359)

@@ -1,6 +1,6 @@
 ---
 title: The Goldilocks consensus problem
-description: Using CRDTs and blockchains to build a decentralized social network
+description: How Farcaster’s deltagraph combines blockchains and conflict-free replicated data types (CRDTs) to sync social posts without a global ordering.
 date: 2024-04-28
 tags: [farcaster, consensus, crdt, deltagraph]
 image: /assets/posts/2024-04-28-the-goldilocks-consensus-problem/chain-graph.png

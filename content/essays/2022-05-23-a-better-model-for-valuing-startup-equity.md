@@ -1,16 +1,9 @@
 ---
 title: A Better Model for Valuing Startup Equity
-description: Calculating the value of startup equity using an expected value model
+description: A worked example of how to value startup equity by weighing exit probabilities, dilution, option expiry and taxes when comparing job offers.
 date: 2022-05-23
 tags: [startups, equity]
 image: /assets/posts/2022-05-23-a-better-model-for-valuing-startup-equity/equity_calc_1.png
-image_widths:
-  valuation_table.png: 600
-  probability_table.png: 600
-  equity_calc_1.png: 600
-  equity_calc_2.png: 300
-  tax_table.png: 400
-  equity_calc_3.png: 300
 ---
 
 If you’re joining a startup and want a good financial outcome, there are two critical things to get right. Ensure that there is *some* probability of an IPO and that your stock won’t expire before it happens. Unfortunately, most equity advice is bad and distracts people from these two important points.
@@ -27,21 +20,43 @@ When investors buy shares at $15B, they do it because they believe the company's
 
 A better way to value equity is to construct an expected value (EV) model.  Startups have a few common end states — going public, getting acquired for talent or product, or going out of business.  The EV is the sum of the **valuation x probability x ownership** for each outcome. Build your model by outlining the scenarios with approximate valuations for each: 
 
-![Table of end states and valuations. Out of business: nothing. Acquisition (acquihire): 50% under last valuation. Acquisition (product): 100% over last valuation. IPO: median value of comparable public companies. IPO (strong): median value of top 5 comparable public companies.](/assets/posts/2022-05-23-a-better-model-for-valuing-startup-equity/valuation_table.png)
+| End state | Valuation |
+| --- | --- |
+| Out of business | Nothing |
+| Acquisition (acquihire) | 50% under last valuation |
+| Acquisition (product) | 100% over last valuation |
+| IPO | Median value of comparable public companies |
+| IPO (strong) | Median value of top 5 comparable public companies |
 
 The acquisition outcomes in the table might seem pessimistic but remember that [overhang](https://avc.com/2010/10/employee-equity-the-liquidation-overhang/)  clauses require investors to get paid out first. Only a tiny handful of product acquisitions meaningfully increase the value of the stock for employees.
 
 Probabilities are more nuanced and depend on the company. If you know angel investors or VCs in your market, you could ask them for advice. Asking the founders might also work if you have a direct line to them. All else failing, you can come up with your own estimates with these rough guidelines: 
 
-![Table of end states and probabilities. Out of business: about 60% of funded startups fail without returning any money. Acquisition (acquihire): most likely if the team is under 25 people and primarily engineers. Acquisition (product): most likely if you have strong cash flow or increasing market share. IPO: uncommon, needs cashflow and formidable founders in a growing market. IPO (strong): very rare, requires exceptional circumstances.](/assets/posts/2022-05-23-a-better-model-for-valuing-startup-equity/probability_table.png)
+| End state | Probability |
+| --- | --- |
+| Out of business | About 60% of funded startups fail without returning any money. |
+| Acquisition (acquihire) | Most likely if the team is under 25 people and primarily engineers. |
+| Acquisition (product) | Most likely if you have strong cash flow or increasing market share. |
+| IPO | Uncommon, needs cash flow and formidable founders in a growing market. |
+| IPO (strong) | Very rare, requires exceptional circumstances. |
 
 IPO probabilities are tricky to estimate, but you can look to historical data as a starting point. Approximately [2.5%](https://www.angellist.com/blog/angellist-unicorn-rate) of seed-stage startups reach a $1B valuation, and many of them will go on to IPO. If the company is later-stage, has very unusually strong fundamentals or exceptional founders, the odds will be even better. 
 
 Plug these numbers into [this spreadsheet](https://docs.google.com/spreadsheets/d/1tWmJ1Ut1gJuXbmsGQlivJ-sBTVHNONuZGFYa7sY4s3s/edit?usp=sharing) to get the expected value. Don’t forget to account for dilution, which happens at every round. The typical range is 10-30% dilution per round, depending on the public markets and how well the company is doing.  
 
-![Spreadsheet of an example calculation. Outcomes: out of business $0 at 60% probability; acquihire $50M at 25%; acquisition $200M at 12%; IPO $5B at 2.9% with 3 raises remaining and 49% expected dilution; strong IPO $50B at 0.1% with 4 raises remaining and 59% expected dilution. Equity value in each outcome: $0, $250K, $1.0M, $12.8M and $102.4M. Inputs: 20% dilution per round, 0.50% ownership, $100M previous valuation. Expected value: $656,100.](/assets/posts/2022-05-23-a-better-model-for-valuing-startup-equity/equity_calc_1.png)
+In this example, you own 0.50% of a company last valued at $100M. Each remaining round dilutes your stake by 20%.
 
-What surprises people is how much the expected value depends on the outliers. Everyone knows this conceptually, but it isn’t intuitive. A slight increase of 0.1% in the strong IPO column adds $130,000, while the same increase in the acquisition column adds less than $1,000.
+| Outcome | Valuation | Probability | Raises left | Dilution | Equity value |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Out of business | $0 | 60% | 0 | 0% | $0 |
+| Acquihire | $50M | 25% | 0 | 0% | $250K |
+| Acquisition | $200M | 12% | 0 | 0% | $1.0M |
+| IPO | $5B | 2.9% | 3 | 49% | $12.8M |
+| Strong IPO | $50B | 0.1% | 4 | 59% | $102.4M |
+
+**The expected value of your equity is $656,100.**
+
+What surprises people is how much the expected value depends on the outliers. Everyone knows this conceptually, but it isn’t intuitive. A slight increase of 0.1% in the strong IPO row adds $130,000, while the same increase in the acquisition row adds less than $1,000.
 
 People with offers from different industries will also be surprised by how much IPO valuations change by market. The five largest biotech companies have a median valuation of $300B. The five largest consumer tech companies are closer to $1.5T. If you work at a biotech, you’ll need 5x the amount of equity or be 5x more likely to IPO to match your consumer tech peers[^3]. 
 
@@ -59,19 +74,34 @@ Employees undervalue exercise windows and expiries during negotiation, encouragi
 
 How should you model this? Calculate the date you will be forced to exercise which is your estimated departure date plus the exercise window. Then estimate the probability that the IPO doesn't happen before this date. Finally, multiply it by 80%[^4] and discount it from the value of your equity.
 
-![Spreadsheet: expected value $656,100, expiry discount 8%, tax discount 0%, expected income $603,612.](/assets/posts/2022-05-23-a-better-model-for-valuing-startup-equity/equity_calc_2.png)
+| Calculation | Value |
+| --- | ---: |
+| Expected value | $656,100 |
+| Expiry discount | 8% |
+| Tax discount | 0% |
+| **Expected income** | **$603,612** |
 
 ## Comparing different offers
 
 Tax treatment has a big impact on the income you get to keep. Some options are more efficient and can save as much as 20%. Make sure you account for them when comparing offers. The table below provides approximations [^6] for tax rates which can be helpful in a pinch. It’s important to be clear that this isn’t financial advice; it’s a very rough heuristic. If you are going to take an offer at a startup, consider finding a good CPA. 
 
-![Table of tax treatment by equity type. Restricted stock awards: long term capital gains, 35%. Exercised stock options: long term capital gains, 35%. Unexercised stock options: regular income tax, 50%*. RSUs: regular income tax, 55 to 65%*.](/assets/posts/2022-05-23-a-better-model-for-valuing-startup-equity/tax_table.png)
+| Equity type | Tax treatment | Est. rate |
+| --- | --- | ---: |
+| Restricted stock awards | Long-term capital gains | 35% |
+| Exercised stock options | Long-term capital gains | 35% |
+| Unexercised stock options | Regular income tax | 50%\* |
+| RSUs | Regular income tax | 55–65%\* |
 
 Restricted stock awards are usually cheap to buy and incur long-term capital gains. Stock options are efficient if early exercised; otherwise they are taxed as regular income. Both restricted stock and options may also benefit from QSBS[^5]. RSU’s are the least efficient because they are taxed before issuance. They may also have an AVG clause which means the number of shares vested reduces if the valuation increases. 
 
 Finally, this percentage is applied as a discount on the expected value to get the expected income:
 
-![Spreadsheet: expected value $656,100, expiry discount 8%, tax discount 50%, expected income $301,806.](/assets/posts/2022-05-23-a-better-model-for-valuing-startup-equity/equity_calc_3.png)
+| Calculation | Value |
+| --- | ---: |
+| Expected value | $656,100 |
+| Expiry discount | 8% |
+| Tax discount | 50% |
+| **Expected income** | **$301,806** |
 
 ## Conclusion
 

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { Marked } from 'marked';
 import footnote from 'marked-footnote';
 import { readdir } from 'node:fs/promises';
-import { SITE } from '../src/site';
+import { SITE, SITE_NAME } from '../src/site';
 
 const DIST = new URL('../dist', import.meta.url).pathname;
 const files = (await readdir(DIST, { recursive: true })).map((f) => `/${f}`);
@@ -109,15 +109,30 @@ test('llms.txt and llms-full.txt describe the site in its own words', async () =
   }
 });
 
+// Link tags go without leaving a space, so "<a>Tempo</a>." reads "Tempo.".
+const bioLead = (html: string) => words(html.match(/<div class="bio">\s*<p>([\s\S]*?)<\/p>/)![1].replace(/<\/?a\b[^>]*>/g, ''));
+
 test('search, feed and structured data descriptions are the first paragraph of the home page bio', async () => {
   const html = await read('/index.html');
-  // Link tags go without leaving a space, so "<a>Tempo</a>." reads "Tempo.".
-  const lead = words(html.match(/<div class="bio">\s*<p>([\s\S]*?)<\/p>/)![1].replace(/<\/?a\b[^>]*>/g, ''));
+  const lead = bioLead(html);
   for (const attr of ['name="description"', 'property="og:description"']) expect(words(html.match(new RegExp(`<meta ${attr} content="([^"]+)">`))![1])).toBe(lead);
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1])['@graph'];
   for (const type of ['Person', 'ProfilePage']) expect(words(graph.find((n: any) => n['@type'] === type).description)).toBe(lead);
   expect(words((await read('/atom.xml')).match(/<subtitle>([^<]+)<\/subtitle>/)![1])).toBe(lead);
   expect(words(JSON.parse(await read('/feed.json')).description)).toBe(lead);
+});
+
+test('share image alt text and every author profile follow the visible bio', async () => {
+  const html = await read('/index.html');
+  const lead = bioLead(html);
+  for (const attr of ['property="og:image:alt"', 'name="twitter:image:alt"']) {
+    const alt = html.match(new RegExp(`<meta ${attr} content="([^"]+)">`))![1];
+    expect(words(alt)).toBe(words(`${SITE_NAME} — ${lead}`));
+  }
+  for (const page of pages) {
+    const graph = JSON.parse((await read(page)).match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1])['@graph'];
+    expect(words(graph.find((node: any) => node['@type'] === 'Person').description), page).toBe(lead);
+  }
 });
 
 test('feeds keep the old entry IDs', async () => {
@@ -135,4 +150,60 @@ test('robots.txt allows everyone and names the sitemap', async () => {
 
 test('pages stay small', async () => {
   for (const p of pages) expect((await Bun.file(DIST + p).size) / 1024, p).toBeLessThan(40);
+});
+
+test('headings and notes have unique IDs, and every fragment has a target', async () => {
+  for (const page of pages) {
+    const html = await read(page);
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size, page).toBe(ids.length);
+    for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) expect(ids, page).toContain(target);
+  }
+});
+
+test('feeds, machine-readable summaries and citations use the same article metadata', async () => {
+  const { items } = JSON.parse(await read('/feed.json'));
+  const index = await read('/llms.txt');
+  const full = await read('/llms-full.txt');
+  for (const item of items) {
+    const path = new URL(item.url).pathname;
+    const html = await read(path + '.html');
+    const md = await read(path + '.md');
+    const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1])['@graph'];
+    const article = graph.find((node: any) => node['@type'] === 'BlogPosting');
+    expect(article.url).toBe(item.url);
+    expect(article.description).toBe(item.summary);
+    expect(article.encoding.contentUrl).toBe(item.url + '.md');
+    expect(article.author['@id']).toBe(SITE + '/#person');
+    expect(md).toContain('url: ' + item.url);
+    expect(md).toContain('description: ' + JSON.stringify(item.summary));
+    expect(index).toContain(item.summary);
+    expect(full).toContain('Summary: ' + item.summary);
+    expect(item.content_html).not.toMatch(/(?:href|src|srcset)="[\/#]/);
+  }
+});
+
+test('the equity example is readable without downloading any images', async () => {
+  const essay = pages.find((page) => page.endsWith('valuing-startup-equity.html'))!;
+  const html = await read(essay);
+  expect(html.match(/<table>/g)).toHaveLength(6);
+  expect(html).not.toContain('<img ');
+  for (const value of ['$656,100', '$603,612', '$301,806']) {
+    expect(html).toContain(value);
+    expect(await read(urlPath(essay) + '.md')).toContain(value);
+  }
+});
+
+test('image alternatives are smaller and the homepage stays within its cold load budget', async () => {
+  for (const page of pages) {
+    const html = await read(page);
+    for (const [, webp, png] of html.matchAll(/<source type="image\/webp" srcset="([^"]+)"><img src="([^"]+)"/g)) {
+      expect(exists(webp)).toBe(true);
+      expect(Bun.file(DIST + webp).size).toBeLessThan(Bun.file(DIST + png).size);
+    }
+  }
+  const html = await read('/index.html');
+  const font = html.match(/src:url\((\/fonts\/reading-[^)]+\.woff2)\)/)![1];
+  expect(exists(font)).toBe(true);
+  expect(Bun.gzipSync(html).length + Bun.file(DIST + font).size).toBeLessThan(25000);
 });

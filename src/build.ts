@@ -116,7 +116,7 @@ await write(
 
 ${bioRest.join('\n\n')}
 
-Every page on this site is also available as Markdown: add .md to its URL, or request it with \`Accept: text/markdown\`. You are welcome to read, quote, cite and train on these essays; please link to the original URL when you cite them.
+The homepage is available at /index.md. For other pages, append .md to the URL. You can also request any page with \`Accept: text/markdown\`. You are welcome to read, quote, cite and train on these essays; please link to the original URL when you cite them.
 
 ## Essays
 
@@ -144,7 +144,9 @@ await write(
 // ---------- Feeds ----------
 // Entries from the old site keep their old IDs (which had a double slash) so subscribers don't see them again as new.
 const feedId = (e: Essay) => (e.date < LEGACY_FEED_ID_BEFORE ? `${SITE}/${e.path}` : e.url);
-const absoluteHtml = (html: string) => html.replace(/(href|src)="\/(?!\/)/g, `$1="${SITE}/`);
+const absoluteHtml = (e: Essay) => e.html
+  .replaceAll('href="#', `href="${e.url}#`)
+  .replace(/(href|src|srcset)="\/(?!\/)/g, `$1="${SITE}/`);
 const cdata = (s: string) => `<![CDATA[${s.replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
 const newest = essays.map((e) => e.updated ?? e.date).sort().at(-1)!;
 
@@ -171,7 +173,7 @@ ${essays
 <updated>${e.updated ?? e.date}T00:00:00Z</updated>
 <summary>${escapeHtml(e.description)}</summary>
 ${e.tags.map((t) => `<category term="${escapeHtml(t)}"/>`).join('')}
-<content type="html">${cdata(absoluteHtml(e.html))}</content>
+<content type="html">${cdata(absoluteHtml(e))}</content>
 </entry>`,
   )
   .join('\n')}
@@ -196,7 +198,7 @@ await write(
         url: e.url,
         title: e.title,
         summary: e.description,
-        content_html: absoluteHtml(e.html),
+        content_html: absoluteHtml(e),
         image: `${SITE}/og${e.path}.png`,
         date_published: `${e.date}T00:00:00Z`,
         date_modified: `${e.updated ?? e.date}T00:00:00Z`,
@@ -210,7 +212,7 @@ await write(
 
 // ---------- Sitemap and robots.txt ----------
 const urls: [string, string?][] = [
-  ['/', newest],
+  ['/'], // The bio changes independently of the essay dates.
   ...essays.map((e): [string, string] => [e.path, e.updated ?? e.date]),
   ['/readings'],
   ['/bookshelf'],

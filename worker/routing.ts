@@ -37,11 +37,15 @@ export function wantsMarkdown(accept: string | null): boolean {
     for (const part of accept.split(',')) {
       const [t, ...params] = part.trim().split(';');
       if (t.trim().toLowerCase() !== type) continue;
-      const qp = params.find((x) => x.trim().startsWith('q='));
-      return qp ? Number(qp.trim().slice(2)) : 1;
+      const qp = params.find((x) => /^\s*q\s*=/i.test(x));
+      if (!qp) return 1;
+      const value = Number(qp.split('=')[1]);
+      return value >= 0 && value <= 1 ? value : 0;
     }
     return -1;
   };
   const md = Math.max(q('text/markdown'), q('text/x-markdown'));
-  return md > 0 && md >= q('text/html');
+  // An explicit type takes precedence over text/* and */* for the same representation.
+  const html = ['text/html', 'text/*', '*/*'].map(q).find((value) => value >= 0) ?? 0;
+  return md > 0 && md >= html;
 }
