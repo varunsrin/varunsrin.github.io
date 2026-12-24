@@ -47,7 +47,7 @@ function header(path: string) {
 
 function footer(markdown?: string) {
   const md = markdown ? `<a href="${markdown}" type="text/markdown">Markdown</a>` : '';
-  return `<footer class="foot"><span>© ${AUTHOR.name}</span><a href="/atom.xml" type="application/atom+xml">Feed</a>${md}<a href="/llms.txt">llms.txt</a></footer>`;
+  return `<footer class="foot"><a href="/atom.xml" type="application/atom+xml">Feed</a>${md}<a href="/llms.txt">llms.txt</a></footer>`;
 }
 
 export function layout(o: Layout) {
