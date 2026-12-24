@@ -1,7 +1,7 @@
 // Cloudflare Workers config: static files from dist/ with a small Worker in front (worker/index.ts).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "varunsrinivasan-com",
+  "name": "varunsrin-github-io",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
