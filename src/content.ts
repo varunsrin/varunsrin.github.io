@@ -43,7 +43,8 @@ async function pngSize(sitePath: string): Promise<[number, number] | null> {
   return [head.getUint32(16), head.getUint32(20)];
 }
 
-function renderer(imageWidths: Record<string, number>, sizes: Map<string, [number, number] | null>) {
+function renderer(imageWidths: Record<string, number>, sizes: Map<string, [number, number] | null>, webp: Map<string, string>) {
+  const ids = new Set<string>();
   const md = new Marked({ gfm: true });
   md.use(markedSmartypants());
   md.use(footnote({ prefixId: 'fn:', description: 'Notes' }));
@@ -51,7 +52,12 @@ function renderer(imageWidths: Record<string, number>, sizes: Map<string, [numbe
     renderer: {
       heading({ tokens, depth }: Tokens.Heading) {
         const inner = this.parser.parseInline(tokens);
-        return `<h${depth} id="${headingId(inner)}">${inner}</h${depth}>\n`;
+        const base = headingId(inner) || 'section';
+        let id = base;
+        for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
+        ids.add(id);
+        const link = inner.includes('<a ') ? inner : `<a href="#${id}">${inner}</a>`;
+        return `<h${depth} id="${id}">${link}</h${depth}>\n`;
       },
       image({ href, text }: Tokens.Image) {
         const size = sizes.get(href);
@@ -61,7 +67,9 @@ function renderer(imageWidths: Record<string, number>, sizes: Map<string, [numbe
           const w = Math.min(imageWidths[name] ?? size[0], size[0], 680);
           dims = ` width="${w}" height="${Math.round((size[1] * w) / size[0])}"`;
         }
-        return `<img src="${href}" alt="${escapeAttr(text)}"${dims} loading="lazy" decoding="async">`;
+        const img = `<img src="${escapeAttr(href)}" alt="${escapeAttr(text)}"${dims} loading="lazy" decoding="async">`;
+        const source = webp.get(href);
+        return source ? `<picture><source type="image/webp" srcset="${escapeAttr(source)}">${img}</picture>` : img;
       },
     },
   });
@@ -83,8 +91,17 @@ const isoDate = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v)
 
 async function render(body: string, imageWidths: Record<string, number> = {}) {
   const sizes = new Map<string, [number, number] | null>();
-  for (const [, href] of body.matchAll(/!\[[^\]]*\]\((\/[^)\s]+)\)/g)) sizes.set(href, await pngSize(href));
-  return (await renderer(imageWidths, sizes).parse(body)) as string;
+  const webp = new Map<string, string>();
+  for (const [, href] of body.matchAll(/!\[[^\]]*\]\((\/[^)\s]+)\)/g)) {
+    sizes.set(href, await pngSize(href));
+    const source = href.replace(/\.png$/, '.webp');
+    if (source !== href && await Bun.file(`${ROOT}public${decodeURIComponent(source)}`).exists()) webp.set(href, source);
+  }
+  const html = await renderer(imageWidths, sizes, webp).parse(body);
+  return html.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
+    const wide = (table.match(/<th[ >]/g)?.length ?? 0) > 3;
+    return wide ? `<div class="scroll" tabindex="0" role="region" aria-label="Scrollable table">${table}</div>` : table;
+  });
 }
 
 export async function loadEssays(): Promise<Essay[]> {

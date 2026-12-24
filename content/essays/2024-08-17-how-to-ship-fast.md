@@ -1,6 +1,6 @@
 ---
 title: How to Ship Fast
-description: Advice for small teams that want to move quickly
+description: Five ways small teams can ship faster while looking for product-market fit, from protecting coding time to choosing tools that simplify deployment.
 date: 2024-08-17
 tags: [engineering]
 ---

@@ -1,6 +1,6 @@
 ---
 title: The Problem with Passkeys
-description: A summary of issues when signing crypto transactions with passkeys, and some alternative approaches.
+description: Why WebAuthn complicates transaction signing in crypto wallets, and where passkeys fit into account recovery and secondary signing.
 date: 2026-01-10
 tags: [security, crypto]
 ---

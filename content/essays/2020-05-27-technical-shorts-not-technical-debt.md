@@ -1,6 +1,6 @@
 ---
 title: Technical Shorts, not Technical Debt
-description: Four types of technical shortcuts and how to avoid them.
+description: Lessons from Coinbase on when to fix technical debt as a team grows, from clunky abstractions and aging platforms to hidden bottlenecks and fault intolerance.
 date: 2020-05-27
 tags: [engineering]
 image: /assets/posts/2020-05-27-technical-shorts-not-technical-debt/preview.png

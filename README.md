@@ -1,6 +1,6 @@
 # varunsrinivasan.com
 
-A small static site built by one Bun script and served by Cloudflare Workers. No client-side JavaScript, no framework.
+A small static site built by one Bun script and served by Cloudflare Workers. The build ships no client-side JavaScript and uses no framework. Cloudflare can add analytics at the edge.
 
 ## Writing an essay
 
@@ -21,7 +21,7 @@ Body in Markdown. Footnotes[^1] work.
 ```
 
 - The URL is `/YYYY/MM/DD/slug`. Never change it once published.
-- Put images in `public/assets/posts/YYYY-MM-DD-slug/`. Alt text is required; agents can't see images.
+- Put images in `public/assets/posts/YYYY-MM-DD-slug/`. Use descriptive alt text for diagrams. Prefer Markdown tables for numerical data so it is searchable and selectable.
 - To show an image smaller than its file, add `image_widths: { diagram.png: 400 }` to the frontmatter.
 - When you revise an essay, add `updated: YYYY-MM-DD`.
 
@@ -63,10 +63,16 @@ src/build.ts      the build
 src/content.ts    loads and renders Markdown
 src/templates.ts  HTML for each page type
 src/og.ts         share images
-src/style.css     all the CSS, inlined into every page
+src/*.css         shared styles plus only the relevant page styles, inlined at build time
 worker/           redirects and Markdown for agents, in front of the static files
 tests/            build checks, routing tests, and the list of every URL the old site served
 ```
+
+## Performance and agent access
+
+The build uses checked-in fonts and images. There is no new dependency for building or deploying. The Worker allows a five-minute browser cache for HTML and Markdown, varies the response by Accept, and preserves conditional requests. The homepage Markdown lives at `/index.md`. Article and list headings link directly to their sections.
+
+After changing a diagram, regenerate the smaller WebP copies with `python3 scripts/optimize-assets.py`. The optional maintenance script uses `cwebp` from libwebp and Python packages `fonttools` and `brotli`. It also recreates the Reading Serif subsets from the original OFL fonts. Bump the version in the script and CSS if the font bytes change, since browsers cache these URLs for a year. The full fonts cover less common Latin characters. Original PNG URLs stay available to older browsers, Markdown readers and inbound links.
 
 ## Deploying
 

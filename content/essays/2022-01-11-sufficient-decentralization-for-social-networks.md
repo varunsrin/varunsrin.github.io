@@ -1,6 +1,6 @@
 ---
 title: Sufficient Decentralization for Social Networks
-description: A design pattern to reduce centralized control and change incentives in social networks.
+description: What makes a social network sufficiently decentralized? Two users can find each other and communicate even if the rest of the network tries to stop them.
 date: 2022-01-11
 tags: [crypto]
 image: /assets/posts/2022-01-11-sufficient-decentralization-for-social-networks/hosts_and_registry.png

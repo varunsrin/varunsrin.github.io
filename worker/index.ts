@@ -49,36 +49,60 @@ export default {
       const page = await env.ASSETS.fetch(new URL('/404.html', url));
       return new Response(page.body, { status: 404, headers: page.headers });
     }
-    const origin = `https://${CANONICAL_HOST}`;
-
-    if (isPage(path) && wantsMarkdown(request.headers.get('Accept'))) {
-      const md = await env.ASSETS.fetch(new URL(markdownPath(path), url));
-      if (md.ok) return keepOffIndex(markdownResponse(md, origin + path));
-    }
-
-    if (path.endsWith('.md')) {
-      const md = await env.ASSETS.fetch(request);
-      const page = path === '/index.md' ? '/' : path.slice(0, -3);
-      if (md.ok) return keepOffIndex(markdownResponse(md, origin + page));
-      const notFound = await env.ASSETS.fetch(new URL('/404.html', url));
-      return new Response(notFound.body, { status: 404, headers: notFound.headers });
+    // Reuse the original method and validators, including on negotiated Markdown.
+    // In particular, a 304 is a successful revalidation and must never fall through to HTML.
+    const direct = path.endsWith('.md');
+    const negotiate = isPage(path) && wantsMarkdown(request.headers.get('Accept'));
+    if (direct || negotiate) {
+      const target = new URL(url);
+      if (negotiate) target.pathname = markdownPath(path);
+      const md = await env.ASSETS.fetch(new Request(target, request));
+      const page = direct ? (path === '/index.md' ? '/' : path.slice(0, -3)) : path;
+      if (md.ok || md.status === 304) return keepOffIndex(pageResponse(md, page, true));
+      if (md.status !== 404) return keepOffIndex(md);
+      return new Response(request.method === 'HEAD' ? null : '# Page not found\n\n[Site index](' + origin + '/llms.txt)\n', {
+        status: 404,
+        headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'X-Robots-Tag': 'noindex', Vary: 'Accept' },
+      });
     }
 
     const res = keepOffIndex(await env.ASSETS.fetch(request));
-    if (!isPage(path) || !(res.headers.get('Content-Type') ?? '').includes('text/html')) return res;
-    const out = new Response(res.body, res);
-    if (res.ok) out.headers.append('Link', `<${origin}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`);
-    out.headers.append('Vary', 'Accept');
-    return out;
+    if (path === '/feed.json' || path === '/atom.xml') {
+      // Cloudflare did not compress these two feed MIME types by default.
+      const out = new Response(res.body, res);
+      out.headers.append('Vary', 'Accept-Encoding');
+      out.headers.set('Access-Control-Allow-Origin', '*');
+      // The edge rewrites Accept-Encoding. Respect the visitor's original value.
+      const cf = (request as Request & { cf?: { clientAcceptEncoding?: string } }).cf;
+      const encodings = cf?.clientAcceptEncoding ?? request.headers.get('Accept-Encoding') ?? '';
+      if (res.status === 200 && !res.headers.has('Content-Encoding') && /(?:^|,)\s*gzip\s*(?:,|$)/i.test(encodings)) {
+        // Workers encodes the response stream automatically when Content-Encoding is set.
+        out.headers.delete('Content-Length');
+        out.headers.set('Content-Encoding', 'gzip');
+        const etag = res.headers.get('ETag');
+        if (etag?.startsWith('"')) out.headers.set('ETag', `W/${etag}`);
+      }
+      return out;
+    }
+    if (isPage(path) && (res.ok || res.status === 304)) return pageResponse(res, path, false);
+    return res;
   },
 };
 
-function markdownResponse(res: Response, canonicalUrl: string) {
+const origin = `https://${CANONICAL_HOST}`;
+
+function pageResponse(res: Response, path: string, markdown: boolean) {
   const out = new Response(res.body, res);
-  out.headers.set('Content-Type', 'text/markdown; charset=utf-8');
-  // The HTML page is the canonical version, so search engines don't index the copy separately.
-  out.headers.set('Link', `<${canonicalUrl}>; rel="canonical"`);
-  out.headers.set('Vary', 'Accept');
-  out.headers.set('Access-Control-Allow-Origin', '*');
+  out.headers.append('Vary', 'Accept');
+  out.headers.set('Cache-Control', 'public, max-age=300, must-revalidate');
+  out.headers.append('Link', `<${origin}/llms.txt>; rel="index"; type="text/plain"`);
+  if (markdown) {
+    out.headers.set('Content-Type', 'text/markdown; charset=utf-8');
+    out.headers.append('Link', `<${origin}${path}>; rel="canonical"`);
+    out.headers.set('Access-Control-Allow-Origin', '*');
+    out.headers.set('Access-Control-Expose-Headers', 'Link, ETag');
+  } else {
+    out.headers.append('Link', `<${origin}${markdownPath(path)}>; rel="alternate"; type="text/markdown"`);
+  }
   return out;
 }

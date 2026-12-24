@@ -1,6 +1,6 @@
 ---
 title: Crypto Moats
-description: Crypto Moats, how to create them, and how to work around them.
+description: How crypto changes competitive advantage for exchanges and platforms, from portable liquidity and network effects to stakeholder ownership and brand trust.
 date: 2020-09-29
 tags: [crypto]
 ---

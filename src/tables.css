@@ -1,0 +1,9 @@
+.body table{overflow-wrap:normal;width:100%;border-collapse:collapse;margin:1.6em 0;font-size:.86em;line-height:1.35;font-variant-numeric:tabular-nums}
+.body :is(td,th){padding:.55em .45em;border-bottom:1px solid #dcd9d2;vertical-align:top}
+.body th{font-weight:600;border-color:#8d897f}
+.body th:not([align]){text-align:left}
+.scroll{overflow-x:auto;margin:1.6em 0}
+@media(max-width:660px){.scroll::before{content:"Scroll sideways for more columns →";display:block;position:sticky;left:0;font-size:15px;color:#66635c;margin-bottom:.25em}}
+.scroll table{margin:0;min-width:39em}
+.scroll :is(td,th):first-child{position:sticky;left:0;background:#f6f5f2}
+@media(max-width:480px){.body table{font-size:15px}.body :is(td,th){padding:.5em .28em}}

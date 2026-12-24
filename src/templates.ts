@@ -2,7 +2,13 @@
 import { escapeAttr, escapeHtml, SITE_DESCRIPTION, type Essay, type Page } from './content';
 import { AUTHOR, NAV, SITE, SITE_NAME, THEME } from './site';
 
-const CSS = (await Bun.file(new URL('style.css', import.meta.url)).text()).replace(/\n/g, '');
+// Inline only the styles this page uses so the first render needs no stylesheet request.
+const css = async (name: string) =>
+  (await Bun.file(new URL(`${name}.css`, import.meta.url)).text()).replace(/\/\*[^]*?\*\/|\n/g, '');
+const [shared, home, posts, lists, essay, tables] = await Promise.all(
+  ['style', 'home', 'posts', 'lists', 'essay', 'tables'].map(css),
+);
+const styles = { home: posts + home, readings: lists, bookshelf: lists, post: posts + essay, notfound: posts + essay };
 
 // Dates are published as midnight UTC, the same as the old site and the feeds.
 export const stamp = (iso: string) => `${iso}T00:00:00+00:00`;
@@ -29,7 +35,7 @@ type Layout = {
   heading?: string; // og:title if different from <title>
   description: string;
   path: string;
-  bodyClass: string;
+  bodyClass: keyof typeof styles;
   main: string;
   graph: object[]; // JSON-LD nodes for this page
   ogImage: string; // site-relative path
@@ -56,8 +62,9 @@ const externalLinksInNewTab = (html: string) =>
   );
 
 export function layout(o: Layout) {
-  const url = SITE + (o.path === '/' ? '/' : o.path);
+  const url = SITE + o.path;
   const og = SITE + o.ogImage;
+  const imageAlt = o.path === '/' ? `${SITE_NAME} — ${o.description}` : o.heading ?? o.title;
   const article = o.article
     ? `<meta property="article:published_time" content="${stamp(o.article.published)}"><meta property="article:modified_time" content="${stamp(o.article.modified)}"><meta property="article:author" content="${AUTHOR.url}">${o.article.tags.map((t) => `<meta property="article:tag" content="${escapeAttr(t)}">`).join('')}`
     : '';
@@ -84,17 +91,17 @@ ${o.noindex ? '' : `<meta property="og:url" content="${url}">\n`}
 <meta property="og:image" content="${og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${escapeAttr(o.heading ?? o.title)}">
+<meta property="og:image:alt" content="${escapeAttr(imageAlt)}">
 <meta property="og:locale" content="en_US">
 ${article}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@varunsrin">
 <meta name="twitter:creator" content="@varunsrin">
-<meta name="twitter:image:alt" content="${escapeAttr(o.heading ?? o.title)}">
+<meta name="twitter:image:alt" content="${escapeAttr(imageAlt)}">
 ${AUTHOR.sameAs.map((u) => `<link rel="me" href="${u}">`).join('\n')}
 ${o.extraHead ?? ''}
 <script type="application/ld+json">${ld({ '@context': 'https://schema.org', '@graph': [WEBSITE, PERSON, ...o.graph] })}</script>
-<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.md","/*.txt","/*.xml","/*.json"]}}]},"eagerness":"moderate"}]}</script>
-<style>${CSS}</style>
+<script type="speculationrules">{"prerender":[{"where":{"selector_matches":"nav.site a, .posts a"},"eagerness":"moderate"}]}</script>
+<style>${shared}${styles[o.bodyClass]}${o.main.includes('<table>') ? tables : ''}</style>
 </head>
 <body class="${o.bodyClass}">${header(o.path)}<main>${externalLinksInNewTab(o.main)}</main>${footer(o.markdown)}</body>
 </html>
@@ -155,7 +162,8 @@ const essayList = (essays: Essay[]) =>
 
 export function homePage(bio: Page, essays: Essay[]) {
   return layout({
-    title: SITE_NAME,
+    title: `${SITE_NAME} · Essays on engineering and startups`,
+    heading: SITE_NAME,
     description: SITE_DESCRIPTION,
     path: '/',
     bodyClass: 'home',
@@ -191,7 +199,7 @@ const readingsBody = (sections: string[]) => `<div class="grid">${sections.join(
 
 // Non-fiction on the left, fiction on the right: any group whose heading ends in "Fiction" goes right.
 function bookshelfBody(sections: string[]) {
-  const isFiction = (s: string) => /Fiction<\/h2>/.test(s);
+  const isFiction = (s: string) => /Fiction(?:<\/a>)?<\/h2>/.test(s);
   return `<div class="shelf"><div>${sections.filter((s) => !isFiction(s)).join('')}</div><div>${sections.filter(isFiction).join('')}</div></div>`;
 }
 
@@ -204,7 +212,7 @@ export function listPage(p: Page, description: string) {
     heading: p.title,
     description,
     path,
-    bodyClass: p.name,
+    bodyClass: p.name === 'bookshelf' ? 'bookshelf' : 'readings',
     ogImage: `/og/${p.name}.png`,
     markdown: `${path}.md`,
     main: `<h1 class="sr-only">${escapeHtml(p.title)}</h1><div class="intro">${intro}</div>${body}`,
