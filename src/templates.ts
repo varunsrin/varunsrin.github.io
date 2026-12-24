@@ -162,7 +162,7 @@ const essayList = (essays: Essay[]) =>
 
 export function homePage(bio: Page, essays: Essay[]) {
   return layout({
-    title: `${SITE_NAME} · Essays on engineering and startups`,
+    title: `${SITE_NAME} · Essays on engineering, startups and crypto`,
     heading: SITE_NAME,
     description: SITE_DESCRIPTION,
     path: '/',

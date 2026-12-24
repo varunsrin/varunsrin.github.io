@@ -56,7 +56,7 @@ In this example, you own 0.50% of a company last valued at $100M. Each remaining
 
 **The expected value of your equity is $656,100.**
 
-What surprises people is how much the expected value depends on the outliers. Everyone knows this conceptually, but it isn’t intuitive. A slight increase of 0.1% in the strong IPO column adds $130,000, while the same increase in the acquisition column adds less than $1,000.
+What surprises people is how much the expected value depends on the outliers. Everyone knows this conceptually, but it isn’t intuitive. A slight increase of 0.1% in the strong IPO row adds $130,000, while the same increase in the acquisition row adds less than $1,000.
 
 People with offers from different industries will also be surprised by how much IPO valuations change by market. The five largest biotech companies have a median valuation of $300B. The five largest consumer tech companies are closer to $1.5T. If you work at a biotech, you’ll need 5x the amount of equity or be 5x more likely to IPO to match your consumer tech peers[^3]. 
 
