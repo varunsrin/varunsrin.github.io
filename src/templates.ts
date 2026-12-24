@@ -1,6 +1,6 @@
 // HTML for every page. Plain template strings: what you see here is exactly what ships.
-import { escapeAttr, escapeHtml, type Essay, type Page } from './content';
-import { AUTHOR, NAV, SITE, SITE_DESCRIPTION, SITE_NAME, THEME } from './site';
+import { escapeAttr, escapeHtml, SITE_DESCRIPTION, type Essay, type Page } from './content';
+import { AUTHOR, NAV, SITE, SITE_NAME, THEME } from './site';
 
 const CSS = (await Bun.file(new URL('style.css', import.meta.url)).text()).replace(/\n/g, '');
 
@@ -18,10 +18,9 @@ export const PERSON = {
   '@id': `${SITE}/#person`,
   name: AUTHOR.name,
   url: AUTHOR.url,
+  description: SITE_DESCRIPTION,
   image: AUTHOR.image,
   sameAs: AUTHOR.sameAs,
-  worksFor: { '@type': 'Organization', name: AUTHOR.worksFor.name, url: AUTHOR.worksFor.url },
-  knowsAbout: AUTHOR.knowsAbout,
 };
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: SITE_NAME, publisher: { '@id': PERSON['@id'] }, inLanguage: 'en' };
 

@@ -28,13 +28,29 @@ export function ogImage(title: string, kicker: string) {
   while (lines.length > 3 && size > 56) lines = wrap(title, (size -= 6), 1040);
   const lineHeight = size * 1.08;
   const top = 330 - ((lines.length - 1) * lineHeight) / 2;
-  const tspans = lines.map((l, i) => `<tspan x="80" y="${top + i * lineHeight}">${escapeHtml(l)}</tspan>`).join('');
+  return card(`<text x="80" y="104" font-family="Source Serif 4" font-weight="700" font-size="34" fill="${INK}">${SITE_NAME}</text>
+<text font-family="Source Serif 4" font-weight="700" font-size="${size}" letter-spacing="-1.5" fill="${INK}">${tspans(lines, top, lineHeight)}</text>
+<text x="80" y="570" font-family="Source Serif 4" font-size="28" fill="${INK}">${escapeHtml(kicker)}</text>`);
+}
+
+// The home page's image: the name, then the bio in smaller text.
+export function homeOgImage(bio: string) {
+  let size = 46;
+  let lines = wrap(bio, size, 1040);
+  while (lines.length > 4 && size > 28) lines = wrap(bio, (size -= 2), 1040);
+  return card(`<text x="80" y="170" font-family="Source Serif 4" font-weight="700" font-size="92" letter-spacing="-1.5" fill="${INK}">${SITE_NAME}</text>
+<text font-family="Source Serif 4" font-size="${size}" fill="${INK}">${tspans(lines, 262, size * 1.35)}</text>`);
+}
+
+const tspans = (lines: string[], top: number, lineHeight: number) =>
+  lines.map((l, i) => `<tspan x="80" y="${top + i * lineHeight}">${escapeHtml(l)}</tspan>`).join('');
+
+// Off-white background, with a rule and the domain at the bottom.
+function card(content: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
 <rect width="1200" height="630" fill="${THEME}"/>
-<text x="80" y="104" font-family="Source Serif 4" font-weight="700" font-size="34" fill="${INK}">${SITE_NAME}</text>
-<text font-family="Source Serif 4" font-weight="700" font-size="${size}" letter-spacing="-1.5" fill="${INK}">${tspans}</text>
+${content}
 <rect x="80" y="520" width="1040" height="3" fill="${INK}"/>
-<text x="80" y="570" font-family="Source Serif 4" font-size="28" fill="${INK}">${escapeHtml(kicker)}</text>
 <text x="1120" y="570" text-anchor="end" font-family="Source Serif 4" font-size="28" fill="${INK}">varunsrinivasan.com</text>
 </svg>`;
   return new Resvg(svg, { font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: 'Source Serif 4' } }).render().asPng();

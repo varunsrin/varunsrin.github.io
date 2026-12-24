@@ -1,8 +1,8 @@
 // Builds the whole site into dist/. Run with `bun run build`.
 import { cp, mkdir, rm } from 'node:fs/promises';
-import { absolutize, escapeHtml, loadEssays, loadPage, type Essay, type Page } from './content';
-import { ogImage, touchIcon } from './og';
-import { AUTHOR, LEGACY_FEED_ID_BEFORE, SITE, SITE_DESCRIPTION, SITE_NAME } from './site';
+import { absolutize, escapeHtml, HOME as home, loadEssays, loadPage, SITE_DESCRIPTION, type Essay, type Page } from './content';
+import { homeOgImage, ogImage, touchIcon } from './og';
+import { AUTHOR, LEGACY_FEED_ID_BEFORE, SITE, SITE_NAME } from './site';
 import { essayPage, homePage, listPage, longDate, monthYear, notFoundPage } from './templates';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -16,7 +16,7 @@ await mkdir(OUT, { recursive: true });
 await cp(`${ROOT}public`, OUT, { recursive: true });
 
 const essays = await loadEssays();
-const [home, readings, bookshelf] = await Promise.all(['index', 'readings', 'bookshelf'].map(loadPage));
+const [readings, bookshelf] = await Promise.all(['readings', 'bookshelf'].map(loadPage));
 const DESCRIPTIONS = {
   readings: `Papers, articles and podcasts on fast software, distributed systems, algorithms, AI and money, picked by ${AUTHOR.name}.`,
   bookshelf: `${AUTHOR.name}'s favorite fiction and non-fiction books, on money, the world, companies, people and science fiction.`,
@@ -100,7 +100,7 @@ for (const p of [readings, bookshelf]) {
   await write(`/og/${p.name}.png`, ogImage(p.title, `Selected by ${AUTHOR.name}`));
 }
 await write('/404.html', notFoundPage(essays));
-await write('/og/index.png', ogImage(SITE_NAME, 'Building Farcaster. Essays on systems, crypto and startups.'));
+await write('/og/index.png', homeOgImage(SITE_DESCRIPTION));
 await write('/apple-touch-icon.png', touchIcon());
 
 // ---------- llms.txt (https://llmstxt.org) ----------
