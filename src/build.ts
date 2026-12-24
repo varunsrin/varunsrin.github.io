@@ -3,7 +3,7 @@ import { cp, mkdir, rm } from 'node:fs/promises';
 import { absolutize, escapeHtml, loadEssays, loadPage, type Essay, type Page } from './content';
 import { ogImage, touchIcon } from './og';
 import { AUTHOR, LEGACY_FEED_ID_BEFORE, SITE, SITE_DESCRIPTION, SITE_NAME } from './site';
-import { essayPage, homePage, listPage, longDate, notFoundPage } from './templates';
+import { essayPage, homePage, listPage, longDate, monthYear, notFoundPage } from './templates';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const OUT = `${ROOT}dist`;
@@ -37,7 +37,10 @@ export function renumberFootnotes(markdown: string, prefix = '') {
   return relabel(body) + (defs.length ? `\n\n${defs.map(relabel).join('\n\n')}\n` : '\n');
 }
 
-// Each page also exists as plain Markdown at the same URL plus .md, with a short header that says what it is and where it lives.
+// Each page also exists as plain Markdown at the same URL plus .md. Metadata goes in the front matter; everything below
+// it is the page's own text, word for word. Don't write separate copy for agents here: tests compare it with the HTML.
+const byline = (e: Essay) => `${AUTHOR.name} · ${longDate(e.date)}${e.updated ? ` · Updated ${longDate(e.updated)}` : ''}`;
+
 function essayMarkdown(e: Essay) {
   const updated = e.updated ? `\nupdated: ${e.updated}` : '';
   return `---
@@ -51,7 +54,7 @@ tags: [${e.tags.join(', ')}]
 
 # ${e.title}
 
-By ${AUTHOR.name} · ${longDate(e.date)} · ${e.url}
+${byline(e)}
 
 ${absolutize(renumberFootnotes(e.markdown))}`;
 }
@@ -66,10 +69,22 @@ Summary: ${e.description}
 
 ${absolutize(renumberFootnotes(e.markdown, `${e.slug}-`))}`;
 
-const pageMarkdown = (p: Page, path: string, intro = '') =>
-  `# ${p.title}\n\n${intro}${absolutize(p.markdown)}\n---\n\nFrom ${SITE}${path} by ${AUTHOR.name}. All essays: ${SITE}/llms.txt\n`;
+const pageMarkdown = (p: Page, path: string) => `---
+title: ${JSON.stringify(p.title)}
+author: ${AUTHOR.name}
+url: ${SITE}${path}
+---
 
-const essayIndex = (list: Essay[]) => list.map((e) => `- [${e.title}](${e.url}) (${e.date}): ${e.description}`).join('\n');
+# ${p.title}
+
+${absolutize(p.markdown)}`;
+
+// The home page's list: titles and months, newest first.
+const homeMarkdown = `${pageMarkdown(home, '/')}
+## Writing
+
+${essays.map((e) => `- [${e.title}](${e.url}) ${monthYear(e.date)}`).join('\n')}
+`;
 
 // ---------- Pages ----------
 for (const e of essays) {
@@ -78,7 +93,7 @@ for (const e of essays) {
   await write(`/og${e.path}.png`, ogImage(e.title, longDate(e.date)));
 }
 await write('/index.html', homePage(home, essays));
-await write('/index.md', `# ${SITE_NAME}\n\n${absolutize(home.markdown)}\n## Writing\n\n${essayIndex(essays)}\n`);
+await write('/index.md', homeMarkdown);
 for (const p of [readings, bookshelf]) {
   await write(`/${p.name}.html`, listPage(p, DESCRIPTIONS[p.name as keyof typeof DESCRIPTIONS]));
   await write(`/${p.name}.md`, pageMarkdown(p, `/${p.name}`));
@@ -89,13 +104,17 @@ await write('/og/index.png', ogImage(SITE_NAME, 'Building Farcaster. Essays on s
 await write('/apple-touch-icon.png', touchIcon());
 
 // ---------- llms.txt (https://llmstxt.org) ----------
+// Descriptions are copied from the site: the home page bio, each essay's description, and each list page's intro.
+const [bioLead, ...bioRest] = absolutize(home.markdown).trim().split(/\n{2,}/);
+const pageIntro = (p: Page) => absolutize(p.markdown).split(/^## /m)[0].trim().replace(/\s+/g, ' ');
+
 await write(
   '/llms.txt',
   `# ${SITE_NAME}
 
-> ${SITE_DESCRIPTION}
+> ${bioLead}
 
-${home.markdown.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim()}
+${bioRest.join('\n\n')}
 
 Every page on this site is also available as Markdown: add .md to its URL, or request it with \`Accept: text/markdown\`. You are welcome to read, quote, cite and train on these essays; please link to the original URL when you cite them.
 
@@ -105,9 +124,9 @@ ${essays.map((e) => `- [${e.title}](${e.url}.md): ${e.description} (${e.date})`)
 
 ## Pages
 
-- [Home](${SITE}/index.md): About ${AUTHOR.name}, and all essays, newest first
-- [Readings](${SITE}/readings.md): ${DESCRIPTIONS.readings}
-- [Bookshelf](${SITE}/bookshelf.md): ${DESCRIPTIONS.bookshelf}
+- [Home](${SITE}/index.md)
+- [Readings](${SITE}/readings.md): ${pageIntro(readings)}
+- [Bookshelf](${SITE}/bookshelf.md): ${pageIntro(bookshelf)}
 
 ## Optional
 
@@ -118,7 +137,7 @@ ${essays.map((e) => `- [${e.title}](${e.url}.md): ${e.description} (${e.date})`)
 );
 await write(
   '/llms-full.txt',
-  `# ${SITE_NAME}: all essays\n\n> ${SITE_DESCRIPTION} This file has the full text of every essay, newest first. Index: ${SITE}/llms.txt\n\n` +
+  `# ${SITE_NAME}: all essays\n\n> ${bioLead}\n\n${bioRest.join('\n\n')}\n\nThis file has the full text of every essay, newest first. Index: ${SITE}/llms.txt\n\n` +
     essays.map(essayMarkdownInline).join('\n\n* * *\n\n'),
 );
 

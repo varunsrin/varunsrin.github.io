@@ -1,5 +1,7 @@
 // Checks the built site in dist/ for the things search engines and agents depend on. Run `bun run build` first.
 import { describe, expect, test } from 'bun:test';
+import { Marked } from 'marked';
+import footnote from 'marked-footnote';
 import { readdir } from 'node:fs/promises';
 import { SITE } from '../src/site';
 
@@ -13,7 +15,36 @@ const exists = (path: string) => {
   return p === '/' || files.includes(p) || files.includes(`${p}.html`);
 };
 
+// The words a reader sees, ignoring markup, spacing and typographic quotes and dashes.
+const words = (html: string) =>
+  html
+    .replace(/<img[^>]*>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/…/g, '...')
+    .replace(/—/g, '---')
+    .replace(/–/g, '--')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
+const renderMarkdown = (markdown: string) =>
+  new Marked({ gfm: true }).use(footnote({ prefixId: 'fn:', description: 'Notes' })).parse(markdown) as string;
+
 describe.each(pages)('%s', (file) => {
+  test('the Markdown copy says exactly what the page says', async () => {
+    const main = (await read(file)).match(/<main>([\s\S]*?)(?:<nav class="more"|<\/main>)/)![1];
+    const markdown = (await read(file.replace(/\.html$/, '.md'))).replace(/^---\n[\s\S]*?\n---\n/, '');
+    // The bookshelf page shows fiction in a second column, so compare its groups in any order.
+    const parts = (s: string) => (file === '/bookshelf.html' ? s.split(/(?=<h2)/).map(words).sort() : words(s));
+    expect(parts(renderMarkdown(markdown))).toEqual(parts(main));
+  });
+
   test('one h1, canonical, description, JSON-LD and Markdown copy', async () => {
     const html = await read(file);
     expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
@@ -58,6 +89,16 @@ test('llms.txt links to a Markdown copy of every essay', async () => {
   const llms = await read('/llms.txt');
   const essays = pages.filter((p) => /^\/\d{4}\//.test(p));
   for (const e of essays) expect(llms).toContain(`${SITE}${urlPath(e)}.md`);
+});
+
+test('llms.txt and llms-full.txt describe the site in its own words', async () => {
+  const bio = words((await read('/index.html')).match(/<div class="bio">([\s\S]*?)<\/div>/)![1]);
+  for (const f of ['/llms.txt', '/llms-full.txt']) expect(words(renderMarkdown(await read(f))), f).toStartWith(`Varun Srinivasan${f === '/llms.txt' ? '' : ': all essays'} ${bio} `);
+  const llms = words(renderMarkdown(await read('/llms.txt')));
+  for (const [name, title] of [['readings', 'Readings'], ['bookshelf', 'Bookshelf']]) {
+    const intro = words((await read(`/${name}.html`)).match(/<div class="intro">([\s\S]*?)<\/div>/)![1]);
+    expect(llms).toContain(`${title} : ${intro}`);
+  }
 });
 
 test('feeds keep the old entry IDs', async () => {

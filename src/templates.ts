@@ -141,7 +141,7 @@ export function essayPage(e: Essay, all: Essay[]) {
   });
 }
 
-const monthYear = (iso: string) =>
+export const monthYear = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // Titles on the left, dates on the right, a dotted line between them.
