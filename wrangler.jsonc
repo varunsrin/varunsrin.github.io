@@ -20,5 +20,7 @@
   ],
   "workers_dev": true,
   "preview_urls": false,
+  // Required by `wrangler preview`, which Cloudflare runs on pull requests.
+  "previews": {},
   "observability": { "enabled": true }
 }
