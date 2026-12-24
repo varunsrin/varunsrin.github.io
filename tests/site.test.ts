@@ -109,9 +109,12 @@ test('llms.txt and llms-full.txt describe the site in its own words', async () =
   }
 });
 
+// Link tags go without leaving a space, so "<a>Tempo</a>." reads "Tempo.".
+const bioLead = (html: string) => words(html.match(/<div class="bio">\s*<p>([\s\S]*?)<\/p>/)![1].replace(/<\/?a\b[^>]*>/g, ''));
+
 test('search, feed and structured data descriptions are the first paragraph of the home page bio', async () => {
   const html = await read('/index.html');
-  const lead = words(html.match(/<div class="bio">\s*<p>([\s\S]*?)<\/p>/)![1]);
+  const lead = bioLead(html);
   for (const attr of ['name="description"', 'property="og:description"']) expect(words(html.match(new RegExp(`<meta ${attr} content="([^"]+)">`))![1])).toBe(lead);
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1])['@graph'];
   for (const type of ['Person', 'ProfilePage']) expect(words(graph.find((n: any) => n['@type'] === type).description)).toBe(lead);
@@ -121,7 +124,7 @@ test('search, feed and structured data descriptions are the first paragraph of t
 
 test('share image alt text and every author profile follow the visible bio', async () => {
   const html = await read('/index.html');
-  const lead = words(html.match(/<div class="bio">\s*<p>([\s\S]*?)<\/p>/)![1]);
+  const lead = bioLead(html);
   for (const attr of ['property="og:image:alt"', 'name="twitter:image:alt"']) {
     const alt = html.match(new RegExp(`<meta ${attr} content="([^"]+)">`))![1];
     expect(words(alt)).toBe(words(`${SITE_NAME} — ${lead}`));
