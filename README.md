@@ -72,7 +72,7 @@ tests/            build checks, routing tests, and the list of every URL the old
 
 The build uses checked-in fonts and images. There is no new dependency for building or deploying. The Worker allows a five-minute browser cache for HTML and Markdown, varies the response by Accept, and preserves conditional requests. The homepage Markdown lives at `/index.md`. Article and list headings link directly to their sections.
 
-After changing a diagram, regenerate the smaller WebP copies with `python3 scripts/optimize-assets.py`. The optional maintenance script uses `cwebp` from libwebp and Python packages `fonttools` and `brotli`. It also recreates the Reading Serif subsets from the original OFL fonts. Bump the version in the script and CSS if the font bytes change, since browsers cache these URLs for a year. The full fonts cover less common Latin characters. Original PNG URLs stay available to older browsers, Markdown readers and inbound links.
+After changing a diagram, regenerate the smaller WebP copies with `python3 scripts/optimize-assets.py`. The optional maintenance script uses `cwebp` from libwebp and Python packages `fonttools` and `brotli`. It also recreates the site's fonts from the original OFL fonts in `node_modules`, so run `bun install` first. They are fixed at optical size 20 to match the design mockups; the smaller default sizes look wider and heavier. Bump the version in the script and CSS if the font bytes change, since browsers cache these URLs for a year. The full fonts cover less common Latin characters. Original PNG URLs stay available to older browsers, Markdown readers and inbound links.
 
 ## Deploying
 
