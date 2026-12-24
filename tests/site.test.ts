@@ -35,6 +35,14 @@ describe.each(pages)('%s', (file) => {
     for (const [, href] of html.matchAll(/(?:href|src)="https:\/\/www\.varunsrinivasan\.com(\/[^"]*)"/g)) expect(exists(href), href).toBe(true);
   });
 
+  test('links to other sites open in a new tab, links within the site do not', async () => {
+    for (const [a, href] of (await read(file)).matchAll(/<a\s[^>]*href="([^"]*)"[^>]*>/g)) {
+      const external = /^https?:/.test(href) && !/^https?:\/\/(www\.)?varunsrinivasan\.com(\/|$)/.test(href);
+      expect(a.includes('target="_blank"'), a).toBe(external);
+      expect(a.includes('rel="noopener"'), a).toBe(external);
+    }
+  });
+
   test('every image has alt text and a size', async () => {
     for (const [img] of (await read(file)).matchAll(/<img [^>]+>/g)) {
       expect(img).toMatch(/alt="[^"]{10,}"/);

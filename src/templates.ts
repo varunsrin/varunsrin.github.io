@@ -50,6 +50,12 @@ function footer(markdown?: string) {
   return `<footer class="foot"><span>© ${AUTHOR.name}</span><a href="/atom.xml" type="application/atom+xml">Feed</a>${md}<a href="/llms.txt">llms.txt</a></footer>`;
 }
 
+// Links to other sites open in a new tab. Done here rather than in the Markdown renderer so the feeds stay plain.
+const externalLinksInNewTab = (html: string) =>
+  html.replace(/<a (?=href="(https?:\/\/[^"]*)")/g, (tag, href) =>
+    new URL(href).hostname.replace(/^www\./, '') === new URL(SITE).hostname.replace(/^www\./, '') ? tag : '<a target="_blank" rel="noopener" ',
+  );
+
 export function layout(o: Layout) {
   const url = SITE + (o.path === '/' ? '/' : o.path);
   const og = SITE + o.ogImage;
@@ -91,7 +97,7 @@ ${o.extraHead ?? ''}
 <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.md","/*.txt","/*.xml","/*.json"]}}]},"eagerness":"moderate"}]}</script>
 <style>${CSS}</style>
 </head>
-<body class="${o.bodyClass}">${header(o.path)}<main>${o.main}</main>${footer(o.markdown)}</body>
+<body class="${o.bodyClass}">${header(o.path)}<main>${externalLinksInNewTab(o.main)}</main>${footer(o.markdown)}</body>
 </html>
 `;
 }
