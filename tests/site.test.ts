@@ -1,5 +1,7 @@
 // Checks the built site in dist/ for the things search engines and agents depend on. Run `bun run build` first.
 import { describe, expect, test } from 'bun:test';
+import { Marked } from 'marked';
+import footnote from 'marked-footnote';
 import { readdir } from 'node:fs/promises';
 import { SITE } from '../src/site';
 
@@ -13,7 +15,36 @@ const exists = (path: string) => {
   return p === '/' || files.includes(p) || files.includes(`${p}.html`);
 };
 
+// The words a reader sees, ignoring markup, spacing and typographic quotes and dashes.
+const words = (html: string) =>
+  html
+    .replace(/<img[^>]*>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/…/g, '...')
+    .replace(/—/g, '---')
+    .replace(/–/g, '--')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
+const renderMarkdown = (markdown: string) =>
+  new Marked({ gfm: true }).use(footnote({ prefixId: 'fn:', description: 'Notes' })).parse(markdown) as string;
+
 describe.each(pages)('%s', (file) => {
+  test('the Markdown copy says exactly what the page says', async () => {
+    const main = (await read(file)).match(/<main>([\s\S]*?)(?:<nav class="more"|<\/main>)/)![1];
+    const markdown = (await read(file.replace(/\.html$/, '.md'))).replace(/^---\n[\s\S]*?\n---\n/, '');
+    // The bookshelf page shows fiction in a second column, so compare its groups in any order.
+    const parts = (s: string) => (file === '/bookshelf.html' ? s.split(/(?=<h2)/).map(words).sort() : words(s));
+    expect(parts(renderMarkdown(markdown))).toEqual(parts(main));
+  });
+
   test('one h1, canonical, description, JSON-LD and Markdown copy', async () => {
     const html = await read(file);
     expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
@@ -33,6 +64,14 @@ describe.each(pages)('%s', (file) => {
     const html = await read(file);
     for (const [, href] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) expect(exists(href), href).toBe(true);
     for (const [, href] of html.matchAll(/(?:href|src)="https:\/\/www\.varunsrinivasan\.com(\/[^"]*)"/g)) expect(exists(href), href).toBe(true);
+  });
+
+  test('links to other sites open in a new tab, links within the site do not', async () => {
+    for (const [a, href] of (await read(file)).matchAll(/<a\s[^>]*href="([^"]*)"[^>]*>/g)) {
+      const external = /^https?:/.test(href) && !/^https?:\/\/(www\.)?varunsrinivasan\.com(\/|$)/.test(href);
+      expect(a.includes('target="_blank"'), a).toBe(external);
+      expect(a.includes('rel="noopener"'), a).toBe(external);
+    }
   });
 
   test('every image has alt text and a size', async () => {
@@ -58,6 +97,26 @@ test('llms.txt links to a Markdown copy of every essay', async () => {
   const llms = await read('/llms.txt');
   const essays = pages.filter((p) => /^\/\d{4}\//.test(p));
   for (const e of essays) expect(llms).toContain(`${SITE}${urlPath(e)}.md`);
+});
+
+test('llms.txt and llms-full.txt describe the site in its own words', async () => {
+  const bio = words((await read('/index.html')).match(/<div class="bio">([\s\S]*?)<\/div>/)![1]);
+  for (const f of ['/llms.txt', '/llms-full.txt']) expect(words(renderMarkdown(await read(f))), f).toStartWith(`Varun Srinivasan${f === '/llms.txt' ? '' : ': all essays'} ${bio} `);
+  const llms = words(renderMarkdown(await read('/llms.txt')));
+  for (const [name, title] of [['readings', 'Readings'], ['bookshelf', 'Bookshelf']]) {
+    const intro = words((await read(`/${name}.html`)).match(/<div class="intro">([\s\S]*?)<\/div>/)![1]);
+    expect(llms).toContain(`${title} : ${intro}`);
+  }
+});
+
+test('search, feed and structured data descriptions are the first paragraph of the home page bio', async () => {
+  const html = await read('/index.html');
+  const lead = words(html.match(/<div class="bio">\s*<p>([\s\S]*?)<\/p>/)![1]);
+  for (const attr of ['name="description"', 'property="og:description"']) expect(words(html.match(new RegExp(`<meta ${attr} content="([^"]+)">`))![1])).toBe(lead);
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1])['@graph'];
+  for (const type of ['Person', 'ProfilePage']) expect(words(graph.find((n: any) => n['@type'] === type).description)).toBe(lead);
+  expect(words((await read('/atom.xml')).match(/<subtitle>([^<]+)<\/subtitle>/)![1])).toBe(lead);
+  expect(words(JSON.parse(await read('/feed.json')).description)).toBe(lead);
 });
 
 test('feeds keep the old entry IDs', async () => {

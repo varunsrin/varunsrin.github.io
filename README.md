@@ -48,7 +48,7 @@ bun scripts/check-urls.ts https://www.varunsrinivasan.com   # same check against
 | --- | --- |
 | `/YYYY/MM/DD/slug` | The essay page: one H1, byline, dates, structured data |
 | `/YYYY/MM/DD/slug.md` | The same essay as Markdown, for agents. Also served at the page URL to `Accept: text/markdown` |
-| `/llms.txt`, `/llms-full.txt` | Index of the site for language models, and every essay in one file |
+| `/llms.txt`, `/llms-full.txt` | Index of the site for language models, and every essay in one file. Built from the same content as the pages, so there is no separate text to maintain |
 | `/atom.xml`, `/feed.json` | Full-text feeds (old entry IDs kept, so subscribers see no repeats) |
 | `/sitemap.xml`, `/robots.txt` | Search engines. robots.txt allows every crawler, including AI training |
 | `/og/...png` | A 1200×630 share image per page |

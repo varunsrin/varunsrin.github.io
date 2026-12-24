@@ -122,3 +122,8 @@ export async function loadPage(name: string): Promise<Page> {
 
 // Markdown for agents: relative links and images become absolute so the text stands on its own anywhere.
 export const absolutize = (markdown: string) => markdown.replace(/\]\((\/[^)\s]*)/g, `](${SITE}$1`);
+
+// The home page bio is the only description of the site. Its first paragraph, as plain text, is used wherever one is needed:
+// search results, link previews, the home share image, structured data and feeds.
+export const HOME = await loadPage('index');
+export const SITE_DESCRIPTION = HOME.markdown.trim().split(/\n{2,}/)[0].replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s+/g, ' ');

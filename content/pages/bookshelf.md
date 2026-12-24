@@ -13,6 +13,7 @@ A selection of my favorite fiction and non-fiction books.
 - [The Essays of Warren Buffet](https://www.amazon.com/dp/1531017509)
 
 ## Understanding the World
+- [The Beginning of Infinity](https://www.amazon.com/dp/0143121359)
 - [Gödel, Escher, Bach](https://www.amazon.com/dp/0465026567)
 - [The WEIRDest People in the World](https://www.amazon.com/dp/0374173222)
 - [Guns, Germs and Steel](https://www.amazon.com/dp/0393354326)

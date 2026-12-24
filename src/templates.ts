@@ -1,6 +1,6 @@
 // HTML for every page. Plain template strings: what you see here is exactly what ships.
-import { escapeAttr, escapeHtml, type Essay, type Page } from './content';
-import { AUTHOR, NAV, SITE, SITE_DESCRIPTION, SITE_NAME, THEME } from './site';
+import { escapeAttr, escapeHtml, SITE_DESCRIPTION, type Essay, type Page } from './content';
+import { AUTHOR, NAV, SITE, SITE_NAME, THEME } from './site';
 
 const CSS = (await Bun.file(new URL('style.css', import.meta.url)).text()).replace(/\n/g, '');
 
@@ -18,10 +18,9 @@ export const PERSON = {
   '@id': `${SITE}/#person`,
   name: AUTHOR.name,
   url: AUTHOR.url,
+  description: SITE_DESCRIPTION,
   image: AUTHOR.image,
   sameAs: AUTHOR.sameAs,
-  worksFor: { '@type': 'Organization', name: AUTHOR.worksFor.name, url: AUTHOR.worksFor.url },
-  knowsAbout: AUTHOR.knowsAbout,
 };
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: SITE_NAME, publisher: { '@id': PERSON['@id'] }, inLanguage: 'en' };
 
@@ -47,8 +46,14 @@ function header(path: string) {
 
 function footer(markdown?: string) {
   const md = markdown ? `<a href="${markdown}" type="text/markdown">Markdown</a>` : '';
-  return `<footer class="foot"><span>© ${AUTHOR.name}</span><a href="/atom.xml" type="application/atom+xml">Feed</a>${md}<a href="/llms.txt">llms.txt</a></footer>`;
+  return `<footer class="foot"><a href="/atom.xml" type="application/atom+xml">Feed</a>${md}<a href="/llms.txt">llms.txt</a></footer>`;
 }
+
+// Links to other sites open in a new tab. Done here rather than in the Markdown renderer so the feeds stay plain.
+const externalLinksInNewTab = (html: string) =>
+  html.replace(/<a (?=href="(https?:\/\/[^"]*)")/g, (tag, href) =>
+    new URL(href).hostname.replace(/^www\./, '') === new URL(SITE).hostname.replace(/^www\./, '') ? tag : '<a target="_blank" rel="noopener" ',
+  );
 
 export function layout(o: Layout) {
   const url = SITE + (o.path === '/' ? '/' : o.path);
@@ -91,7 +96,7 @@ ${o.extraHead ?? ''}
 <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.md","/*.txt","/*.xml","/*.json"]}}]},"eagerness":"moderate"}]}</script>
 <style>${CSS}</style>
 </head>
-<body class="${o.bodyClass}">${header(o.path)}<main>${o.main}</main>${footer(o.markdown)}</body>
+<body class="${o.bodyClass}">${header(o.path)}<main>${externalLinksInNewTab(o.main)}</main>${footer(o.markdown)}</body>
 </html>
 `;
 }
@@ -141,7 +146,7 @@ export function essayPage(e: Essay, all: Essay[]) {
   });
 }
 
-const monthYear = (iso: string) =>
+export const monthYear = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // Titles on the left, dates on the right, a dotted line between them.
