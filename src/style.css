@@ -17,8 +17,8 @@ main{max-width:728px;margin:0 auto;padding:64px 24px 0}
 .home main{max-width:808px}
 .readings main,.bookshelf main{max-width:968px}
 /* Home */
-.name{margin:0;font-weight:700;font-size:clamp(56px,6.4vw,92px);line-height:.95;letter-spacing:-.045em;text-align:center}
-.bio{max-width:740px;margin:34px auto 0;font-size:21px;text-align:center}
+.name{margin:0;font-weight:700;font-size:21px;letter-spacing:-.005em;text-align:center}
+.bio{max-width:740px;margin:6px auto 0;font-size:21px;text-align:center}
 .bio p{margin:0;text-wrap:balance}
 .bio p+p{margin-top:16px}
 /* Essay lists: the title and date sit on top of a dotted line that runs the full width of the row. */
@@ -67,8 +67,7 @@ code{font-size:.85em;background:#eae8e2;padding:.1em .25em}
 .site{gap:0;font-size:18px}
 .site a{padding:20px 16px 12px}
 main{padding:36px 20px 0}
-.name{font-size:min(15.4vw,72px)}
-.bio{margin-top:24px;font-size:19px}
+.name,.bio{font-size:19px}
 .home .posts{margin-top:40px}
 .posts li{padding:10px 5.6em 10px 0;font-size:19px}
 .posts li::before{bottom:16px}
