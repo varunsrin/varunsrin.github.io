@@ -13,10 +13,11 @@
     // The Worker handles redirects and Markdown for pages; images, fonts and share images skip it.
     "run_worker_first": ["/*", "!/assets/*", "!/fonts/*", "!/og/*"]
   },
-  // The live hostnames. The Worker redirects the bare domain to www.
+  // The live hostnames. A route only applies while the hostname's DNS record in Cloudflare is proxied (orange cloud).
+  // The Worker redirects the bare domain to www.
   "routes": [
-    { "pattern": "www.varunsrinivasan.com", "custom_domain": true },
-    { "pattern": "varunsrinivasan.com", "custom_domain": true }
+    { "pattern": "www.varunsrinivasan.com/*", "zone_name": "varunsrinivasan.com" },
+    { "pattern": "varunsrinivasan.com/*", "zone_name": "varunsrinivasan.com" }
   ],
   "workers_dev": true,
   "preview_urls": false,
